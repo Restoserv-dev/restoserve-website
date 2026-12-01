@@ -736,7 +736,14 @@ async function customersView(msg){
     <div class="controls"><button class="btn line small" id="syncAll" type="button">Import calls from Retell</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
     <div id="cmsg">${msg ? `<div class="msg ok" style="margin:0 0 16px">${esc(msg)}</div>` : ''}</div>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Restaurants</h2><button class="btn small" id="addRest" type="button">Add restaurant</button></div><div id="restForm"></div><div id="restList"><p class="loading">Loading…</p></div></section>
-    <section class="panel"><div class="hd"><h2>Logins</h2><button class="btn small" id="addAcc" type="button">Add login</button></div><div id="accForm"></div><div id="accList"><p class="loading">Loading…</p></div></section>`;
+    <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Logins</h2><button class="btn small" id="addAcc" type="button">Add login</button></div><div id="accForm"></div><div id="accList"><p class="loading">Loading…</p></div></section>
+    <section class="panel"><div class="hd"><h2>Delivery test (Uber Direct)</h2></div>
+      <p class="sub" style="margin:0 0 12px">With Uber test keys in Render, no real driver is sent. Type a customer address like: 500 Central Ave SE, Albuquerque, NM 87102</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+        <div><label for="ut_loc">Restaurant</label><select id="ut_loc"></select></div>
+        <div style="flex:1;min-width:240px"><label for="ut_addr">Customer address</label><input type="text" id="ut_addr" placeholder="500 Central Ave SE, Albuquerque, NM 87102"></div>
+        <button class="btn line small" id="ut_quote" type="button">Get quote</button><button class="btn small" id="ut_book" type="button">Book test delivery</button>
+      </div><div id="ut_msg" style="margin-top:12px"></div></section>`;
   let d, sq = {};
   try { [d, sq] = await Promise.all([api('/dash/admin/customers'), api('/dash/admin/square').catch(() => ({}))]); } catch(e) { v.querySelector('#restList').innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
   const names = Object.fromEntries(d.restaurants.map(r => [r.key, r.name]));
@@ -834,6 +841,16 @@ async function customersView(msg){
     msg.innerHTML = `<div class="msg ok" style="margin:0 0 16px">Send this link to the owner of ${esc(names[b.dataset.sqlink])}. They log in to Square and click Allow. It works for them only, so don't post it publicly.<br><span class="code">${esc(link)}</span></div>`;
   }));
   v.querySelector('#addAcc').addEventListener('click', () => accForm());
+  v.querySelector('#ut_loc').innerHTML = d.restaurants.map(r => `<option value="${esc(r.key)}">${esc(r.name)}</option>`).join('');
+  const uberTest = async (btn, book) => {
+    const out = v.querySelector('#ut_msg'); btn.disabled = true; const t = btn.textContent; btn.textContent = 'Checking…';
+    try { const r = await api('/dash/admin/uber-test', { method:'POST', body: JSON.stringify({ loc: v.querySelector('#ut_loc').value, address: v.querySelector('#ut_addr').value, book }) });
+      out.innerHTML = `<div class="msg ${r.ok ? 'ok' : 'err'}">${esc(r.message)}</div>`;
+    } catch(e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+    btn.disabled = false; btn.textContent = t;
+  };
+  v.querySelector('#ut_quote').addEventListener('click', e => uberTest(e.target, false));
+  v.querySelector('#ut_book').addEventListener('click', e => uberTest(e.target, true));
   v.querySelectorAll('[data-edit-rest]').forEach(b => b.addEventListener('click', () => restForm(d.restaurants[b.dataset.editRest])));
   v.querySelectorAll('[data-edit-acc]').forEach(b => b.addEventListener('click', () => accForm(d.accounts[b.dataset.editAcc])));
   const sync = async (btn, loc) => {
