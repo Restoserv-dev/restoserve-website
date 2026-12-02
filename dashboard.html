@@ -702,6 +702,61 @@ function growView(v, loc){
   if (sel) sel.addEventListener('change', () => { state.loc = sel.value; store.set('rs_loc', sel.value); ownerView(); });
   loadGrow(loc);
 }
+/* ---------- Grow: Boost a post ---------- */
+async function loadBoost(loc){
+  const box = document.getElementById('boostPanel'); if (!box) return;
+  const L = '?loc=' + encodeURIComponent(loc.key);
+  const hd = '<div class="hd"><h2>Boost a post</h2><span class="hint">Show a post to people nearby</span></div>';
+  let d;
+  try { d = await api('/dash/grow/boost' + L); } catch(e) { box.innerHTML = hd + `<p class="empty">${esc(e.message)}</p>`; return; }
+  const wrap = inner => { box.innerHTML = hd + `<div style="padding:16px 22px 22px">${inner}</div>`; };
+  if (!d.ready) return wrap('<p class="empty">Connect Facebook and pick your ad account under <b>Ad results</b> below first.</p>');
+  const mm = x => money(x).replace('.00','');
+  const fmtD = s => s ? new Date(s).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : '';
+  const pill = st => ({on:'<span class="pill g">Running</span>', paused:'<span class="pill a">Paused</span>', ended:'<span class="pill n">Ended</span>', failed:'<span class="pill r">Didn’t start</span>'})[st] || `<span class="pill n">${esc(st)}</span>`;
+  const list = d.boosts.length ? `<h3 style="margin-top:18px;font-size:1rem">Your boosts</h3><ul class="list" style="margin-top:6px">${d.boosts.map(x => `<li style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+      <span>${esc(x.label)}<br><small>${mm(x.daily)}/day · ${num(x.days)} days · ${num(x.radius)} mi · up to ${mm(x.daily * x.days)}${x.ends ? ' · ends ' + fmtD(x.ends) : ''}${x.error ? ' · ' + esc(x.error) : ''}</small></span>
+      <span style="display:flex;gap:6px;align-items:center">${pill(x.status)}
+        ${x.status === 'paused' ? `<button class="btn small" data-on="${esc(x.id)}" type="button">Turn on</button>` : ''}
+        ${x.status === 'on' ? `<button class="btn line small" data-off="${esc(x.id)}" type="button">Pause</button>` : ''}
+        ${x.link ? `<a class="btn line small" href="${esc(x.link)}" target="_blank" rel="noopener">View in Ads Manager</a>` : ''}</span></li>`).join('')}</ul>` : '';
+  if (!d.posts.length) return wrap('<p class="empty">Post something on Facebook from RestoServe first (Social posts or Autopilot), then you can boost it here.</p>' + list);
+  wrap(`<p style="margin-bottom:10px">Pick a post you already published. We'll show it to people near your restaurant, from your ad account (${esc(d.account)}).</p>
+    <div class="plan" id="bPosts" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${d.posts.map((p, i) => `<label class="pc" style="cursor:pointer;display:block">
+      <input type="radio" name="bRef" value="${esc(p.ref)}" ${i === 0 ? 'checked' : ''} style="margin:8px"><img src="${esc(p.image)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover">
+      <div class="b"><small>${fmtD(p.at)}</small><br><small>${esc(p.caption.slice(0, 70))}${p.caption.length > 70 ? '…' : ''}</small></div></label>`).join('')}</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
+      <label style="margin:0;display:flex;flex-direction:column;gap:4px">Daily budget ($)<input type="number" id="bDaily" class="tin" min="1" max="${d.max_daily}" step="1" value="10" style="max-width:110px"></label>
+      <label style="margin:0;display:flex;flex-direction:column;gap:4px">Days<input type="number" id="bDays" class="tin" min="1" max="${d.max_days}" value="7" style="max-width:90px"></label>
+      <label style="margin:0;display:flex;flex-direction:column;gap:4px">Within (miles)<input type="number" id="bRad" class="tin" min="1" max="25" value="5" style="max-width:90px"></label></div>
+    <p id="bTotal" style="margin-top:10px"></p>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" id="bGo" type="button">Create boost (paused)</button></div>
+    <p class="note" style="margin-top:6px">It's created <b>paused</b> so nothing is charged until you tap <b>Turn on</b>. It stops by itself on the end date. Charges go to the card on your Meta ad account.</p>
+    <div id="bMsg"></div>${list}`);
+  const q = id => box.querySelector(id);
+  const total = () => { const dl = +q('#bDaily').value || 0, dy = +q('#bDays').value || 0;
+    q('#bTotal').innerHTML = `Most you'll spend: <b>${mm(dl * dy)}</b> (${mm(dl)} a day for ${num(dy)} days, within ${num(+q('#bRad').value || 0)} miles).`; };
+  ['#bDaily', '#bDays', '#bRad'].forEach(id => q(id).addEventListener('input', total)); total();
+  const msg = (t, ok) => { q('#bMsg').innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
+  q('#bGo').addEventListener('click', async e => {
+    const ref = (box.querySelector('input[name=bRef]:checked') || {}).value;
+    e.target.disabled = true; e.target.textContent = 'Creating…';
+    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value }) });
+      await loadBoost(loc); const m = document.getElementById('bMsg'); if (m) m.innerHTML = `<div class="msg ok">${esc(r.message)}</div>`; }
+    catch(x) { e.target.disabled = false; e.target.textContent = 'Create boost (paused)'; msg(x.message);
+      if (/connect again/i.test(x.message)) q('#bMsg').insertAdjacentHTML('beforeend', `<p class="note"><a href="${esc(d.link)}" target="_blank" rel="noopener">Connect again</a>, then refresh.</p>`); }
+  });
+  box.querySelectorAll('[data-on]').forEach(x => x.addEventListener('click', async () => {
+    const it = d.boosts.find(b => b.id === x.dataset.on);
+    if (!confirm(`Turn on this boost? It can spend up to ${mm(it.daily * it.days)} (${mm(it.daily)} a day until ${fmtD(it.ends)}).`)) return;
+    x.disabled = true;
+    try { await api('/dash/grow/boost/status' + L, { method:'POST', body: JSON.stringify({ id: x.dataset.on, on: true }) }); loadBoost(loc); }
+    catch(err) { x.disabled = false; msg(err.message); } }));
+  box.querySelectorAll('[data-off]').forEach(x => x.addEventListener('click', async () => {
+    x.disabled = true;
+    try { await api('/dash/grow/boost/status' + L, { method:'POST', body: JSON.stringify({ id: x.dataset.off, on: false }) }); loadBoost(loc); }
+    catch(err) { x.disabled = false; msg(err.message); } }));
+}
 /* ---------- Grow: Ad results ---------- */
 async function loadAds(loc, rng){
   const box = document.getElementById('adsPanel'); if (!box) return;
@@ -852,12 +907,14 @@ async function loadGrow(loc){
       <div class="prog"><i style="width:${pct}%"></i></div>
       <ul class="cl">${d.checklist.map(x => `<li><span class="dot ${x.done ? 'ok' : ''}" aria-hidden="true"></span><div>${esc(x.label)}${x.done ? '' : `<small>${esc(x.tip)}</small>`}</div></li>`).join('')}</ul></section>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Social Autopilot</h2><span class="hint">Facebook & Instagram</span></div>${ap}</section>
+    <section class="panel" style="margin-bottom:24px" id="boostPanel"><div class="hd"><h2>Boost a post</h2><span class="hint">Show a post to people nearby</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>
     <section class="panel" style="margin-bottom:24px" id="adsPanel"><div class="hd"><h2>Ad results</h2><span class="hint">Ad spend vs. your sales</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>
     <section class="panel"><div class="hd"><h2>Google profile</h2><span>${d.google.score}% complete</span></div>
       <div class="prog"><i style="width:${d.google.score}%"></i></div>
       <p class="note" style="margin:14px 22px 0">Most people find restaurants on Google. Tick each one when it's done on your <a href="https://business.google.com" target="_blank" rel="noopener">Google Business Profile</a>.</p>
       <ul class="cl" id="gbp">${d.google.checks.map(c => `<li><label><input type="checkbox" data-g="${esc(c.key)}" ${c.done ? 'checked' : ''}><span>${esc(c.label)}<small>${esc(c.tip)}</small></span></label></li>`).join('')}</ul></section>`;
   loadAds(loc);
+  loadBoost(loc);
   box.querySelectorAll('[data-g]').forEach(cb => cb.addEventListener('change', async () => {
     const g = {}; box.querySelectorAll('[data-g]').forEach(x => g[x.dataset.g] = x.checked);
     try { await api('/dash/grow/settings' + L, { method:'POST', body: JSON.stringify({ gbp: g }) }); loadGrow(loc); } catch(e) { alertMsg(e.message); }
