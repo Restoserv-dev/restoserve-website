@@ -733,7 +733,7 @@ const SERVER = API;
 async function customersView(msg){
   const v = document.getElementById('view');
   v.innerHTML = `<div class="bar"><div><h1>Customers</h1><p class="sub">Add restaurants and logins here. Changes work right away, with no server restart.</p></div>
-    <div class="controls"><button class="btn line small" id="syncAll" type="button">Import calls from Retell</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
+    <div class="controls"><button class="btn line small" id="endChats" type="button" title="Closes old order-text conversations so replies reach the Text Orders bot">End old text chats</button><button class="btn line small" id="syncAll" type="button">Import calls from Retell</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
     <div id="cmsg">${msg ? `<div class="msg ok" style="margin:0 0 16px">${esc(msg)}</div>` : ''}</div>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Restaurants</h2><button class="btn small" id="addRest" type="button">Add restaurant</button></div><div id="restForm"></div><div id="restList"><p class="loading">Loading…</p></div></section>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Logins</h2><button class="btn small" id="addAcc" type="button">Add login</button></div><div id="accForm"></div><div id="accList"><p class="loading">Loading…</p></div></section>
@@ -849,6 +849,13 @@ async function customersView(msg){
     } catch(e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
     btn.disabled = false; btn.textContent = t;
   };
+  v.querySelector('#endChats').addEventListener('click', async e => {
+    const btn = e.target, out = v.querySelector('#cmsg'); btn.disabled = true; const t = btn.textContent; btn.textContent = 'Ending…';
+    try { const r = await api('/dash/admin/end-old-chats', { method:'POST', body: '{}' });
+      out.innerHTML = `<div class="msg ${r.ok ? 'ok' : 'err'}" style="margin:0 0 16px">${esc(r.message)}</div>`;
+    } catch(err) { out.innerHTML = `<div class="msg err" style="margin:0 0 16px">${esc(err.message)}</div>`; }
+    btn.disabled = false; btn.textContent = t;
+  });
   v.querySelector('#ut_quote').addEventListener('click', e => uberTest(e.target, false));
   v.querySelector('#ut_book').addEventListener('click', e => uberTest(e.target, true));
   v.querySelectorAll('[data-edit-rest]').forEach(b => b.addEventListener('click', () => restForm(d.restaurants[b.dataset.editRest])));
