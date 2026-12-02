@@ -610,7 +610,7 @@ async function partnerView(){
 function toJpeg(file){
   return new Promise((resolve, reject) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const max = 1440, k = Math.min(1, max / Math.max(img.width, img.height));
+    img.onload = () => { const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.88)); };
     img.onerror = () => reject(new Error('That file isn’t a photo we can read. Try a JPG or PNG.'));
@@ -621,37 +621,53 @@ async function loadSocial(loc){
   const box = document.getElementById('social'); if (!box) return;
   try {
     const d = await api('/dash/social?loc=' + encodeURIComponent(loc.key));
-    const hd = '<div class="hd"><h2>Social posts</h2>' + (d.page ? `<span>${esc(d.page.name)}${d.page.ig ? ' · @' + esc(d.page.ig) : ''}</span>` : '') + '</div>';
+    const hd = '<div class="hd"><h2>Social posts</h2>' + (d.page ? `<span>${esc(d.page.name)}${d.page.ig ? ' · @' + esc(d.page.ig) : ''} · <a href="#" id="pgChange">Change</a></span>` : '') + '</div>';
     if (d.locked) { box.innerHTML = hd + `<div class="upsell"><h3>Post a dish in seconds</h3><p>Snap a photo, add a few words, and we write the post and share it on Facebook and Instagram.</p>
       <p style="font-size:.92rem;margin:14px 0">Included in <b>Pro</b>, or as an add-on.</p><a class="btn" href="mailto:hello@restoserve.ai?subject=${encodeURIComponent('Add social posts - ' + loc.name)}">Ask about it</a></div>`; return; }
     if (!d.ready) { box.innerHTML = hd + '<p class="empty">Facebook and Instagram posting is being switched on. Check back soon.</p>'; return; }
     if (!d.pages.length) { box.innerHTML = hd + `<div class="deal"><p>Connect your restaurant's Facebook Page (and the Instagram business account linked to it). You'll log in to Facebook and pick your Page.</p>
       <a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener" style="margin-top:12px">Connect Facebook & Instagram</a><p class="note">Refresh this page after you connect.</p></div>`; return; }
+    const pickPage = () => { box.innerHTML = hd + `<div class="deal"><label for="pgSel">Which Page should we post to?</label><select id="pgSel">${d.pages.map(p => `<option value="${esc(p.id)}" ${d.page && d.page.id === p.id ? 'selected' : ''}>${esc(p.name)}${p.ig ? ' (Instagram @' + esc(p.ig) + ')' : ''}</option>`).join('')}</select>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn small" id="pgSave" type="button">Use this Page</button><button class="btn line small" id="pgBack" type="button">Cancel</button></div>
+      <p class="note" style="margin-top:10px">Page not in the list? <a href="${esc(d.link)}" target="_blank" rel="noopener">Connect again</a> and tick that Page (and its Instagram) when Facebook asks. Then refresh this page.</p></div>`;
+      box.querySelector('#pgSave').addEventListener('click', async () => { await api('/dash/social/page?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ page_id: box.querySelector('#pgSel').value }) }); loadSocial(loc); });
+      box.querySelector('#pgBack').addEventListener('click', () => loadSocial(loc)); };
     if (!d.page) { box.innerHTML = hd + `<div class="deal"><label for="pgSel">Which Page should we post to?</label><select id="pgSel">${d.pages.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.ig ? ' (Instagram @' + esc(p.ig) + ')' : ''}</option>`).join('')}</select>
-      <button class="btn" id="pgSave" type="button" style="margin-top:12px">Use this Page</button></div>`;
+      <button class="btn" id="pgSave" type="button" style="margin-top:12px">Use this Page</button>
+      <p class="note" style="margin-top:10px">Page not in the list? <a href="${esc(d.link)}" target="_blank" rel="noopener">Connect again</a> and tick that Page when Facebook asks.</p></div>`;
       box.querySelector('#pgSave').addEventListener('click', async () => { await api('/dash/social/page?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ page_id: box.querySelector('#pgSel').value }) }); loadSocial(loc); }); return; }
     box.innerHTML = hd + `<div class="deal" id="soc">
-      <label for="socPhoto">Dish photo</label><input id="socPhoto" type="file" accept="image/*" class="tin">
+      <label for="socPhoto">Dish photos (pick 1 to 4)</label><input id="socPhoto" type="file" accept="image/*" multiple class="tin">
       <img id="socPrev" alt="" hidden style="width:100%;border-radius:10px;margin-top:10px">
+      <div id="socThumbs" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"></div>
+      <p class="note" id="socMulti" hidden style="margin-top:4px">The first photo is the main one. For a Reel, all photos play as a slideshow in this order.</p>
       <label for="socNote">A few words about it</label><textarea id="socNote" maxlength="400" placeholder="e.g. new goat fry biryani, weekends only"></textarea>
       <div id="socAct" style="margin-top:14px"><button class="btn" id="socDraft" type="button">${d.ai ? 'Write my post' : 'Next'}</button></div><div id="socMsg"></div>
       <p class="note">You'll see the posts before anything goes out.${d.page.ig ? '' : ' No Instagram business account is linked to this Page, so it posts to Facebook only.'}</p></div>
       <ul class="list recent">${d.posts.length ? d.posts.map(p => `<li>${esc((p.caption || '').slice(0, 90))}${(p.caption || '').length > 90 ? '…' : ''}<small>${dt(when(p.at))} · ${esc(p.status === 'posting' ? 'posting… (Reels take 2-5 minutes)' : p.status)}${p.error ? ' · ' + esc(p.error) : ''}</small></li>`).join('') : '<li><small>No posts yet.</small></li>'}</ul>`;
-    let jpeg = '';
+    let jpeg = '', extras = [];
+    const chg = box.querySelector('#pgChange'); if (chg) chg.addEventListener('click', e => { e.preventDefault(); pickPage(); });
     // While a post is still going out, re-check every 15 seconds (only if the owner isn't writing a new post).
     clearTimeout(window._socTimer);
     if (d.posts.some(p => p.status === 'posting')) {
       window._socTimer = setTimeout(() => { if (!jpeg && !box.querySelector('#capFb') && document.body.contains(box)) loadSocial(loc); }, 15000);
     }
     const q = id => box.querySelector(id), msg = q('#socMsg');
-    q('#socPhoto').addEventListener('change', async e => { msg.innerHTML = ''; const f = e.target.files[0]; if (!f) return;
-      try { jpeg = await toJpeg(f); q('#socPrev').src = jpeg; q('#socPrev').hidden = false; } catch(x) { msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
+    q('#socPhoto').addEventListener('change', async e => { msg.innerHTML = ''; const fs = [...e.target.files].slice(0, 4); if (!fs.length) return;
+      if (e.target.files.length > 4) msg.innerHTML = '<div class="msg err">Using the first 4 photos.</div>';
+      try {
+        const all = []; for (const f of fs) all.push(await toJpeg(f));
+        jpeg = all[0]; extras = all.slice(1);
+        q('#socPrev').src = jpeg; q('#socPrev').hidden = false;
+        q('#socThumbs').innerHTML = extras.map(x => `<img src="${x}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`).join('');
+        q('#socMulti').hidden = !extras.length;
+      } catch(x) { msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
     q('#socDraft').addEventListener('click', async e => {
       msg.innerHTML = '';
       if (!jpeg) { msg.innerHTML = '<div class="msg err">Add a photo first.</div>'; return; }
       e.target.disabled = true; e.target.textContent = d.ai ? 'Writing…' : 'Saving…';
       try {
-        const r = await api('/dash/social/draft?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ image: jpeg, note: q('#socNote').value }) });
+        const r = await api('/dash/social/draft?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ image: jpeg, extras, note: q('#socNote').value }) });
         q('#socAct').innerHTML = `<label for="capFb">Facebook post</label><textarea id="capFb" rows="4">${esc(r.facebook)}</textarea>
           ${d.page.ig ? `<label for="capIg">Instagram post</label><textarea id="capIg" rows="5">${esc(r.instagram)}</textarea>` : ''}
           <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="toFb" checked> Facebook</label>${d.page.ig ? '<label><input type="checkbox" id="toIg" checked> Instagram</label>' : ''}</div>
@@ -660,6 +676,7 @@ async function loadSocial(loc){
           <div class="acts" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="socPost" type="button">Post now</button><button class="btn line small" id="socCancel" type="button">Start over</button></div>`;
         q('#socCancel').addEventListener('click', () => loadSocial(loc));
         q('#asReel').addEventListener('change', e2 => { q('#reelHead').hidden = !e2.target.checked; });
+        if (extras.length) { q('#asReel').checked = true; q('#reelHead').hidden = false; }
         q('#socPost').addEventListener('click', async ev => {
           ev.target.disabled = true; ev.target.textContent = 'Posting…';
           try {
