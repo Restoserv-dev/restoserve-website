@@ -702,6 +702,93 @@ function growView(v, loc){
   if (sel) sel.addEventListener('change', () => { state.loc = sel.value; store.set('rs_loc', sel.value); ownerView(); });
   loadGrow(loc);
 }
+/* ---------- Grow: Ad results ---------- */
+async function loadAds(loc, rng){
+  const box = document.getElementById('adsPanel'); if (!box) return;
+  const L = '?loc=' + encodeURIComponent(loc.key);
+  rng = rng || (()=>{ try { return localStorage.getItem('rs_adsr') || '7d'; } catch(e) { return '7d'; } })();
+  const hd = '<div class="hd"><h2>Ad results</h2><span class="hint">Ad spend vs. your sales</span></div>';
+  let d;
+  try { d = await api('/dash/grow/ads' + L + '&range=' + encodeURIComponent(rng)); }
+  catch(e) { box.innerHTML = hd + `<p class="empty">${esc(e.message)}</p>`; return; }
+  const wrap = inner => { box.innerHTML = hd + `<div style="padding:16px 22px 22px">${inner}</div>`; };
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+  const delta = (a, b, fmt) => { const p = pct(a, b); const diff = a - b;
+    if (!b && !a) return '<small style="color:var(--text)">no change</small>';
+    const up = diff >= 0; return `<small style="color:${up ? 'var(--green,#1F7A4A)' : 'var(--red,#B42318)'}">${up ? '▲' : '▼'} ${fmt(Math.abs(diff))}${p == null ? '' : ` (${up ? '+' : '−'}${Math.abs(p)}%)`}</small>`; };
+  if (d.state === 'off') return wrap('<p class="empty">Facebook isn’t switched on for this account yet.</p>');
+  if (d.state === 'connect') return wrap(`<p>To see what your Facebook and Instagram ads bring in, allow RestoServe to read your ad results (read only; we never change or pay for ads).</p>
+      ${d.error ? `<p class="note">Facebook said: ${esc(d.error)}</p>` : ''}
+      <a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener" style="margin-top:12px">Connect ad results</a><p class="note">Tick your ad account when Facebook asks, then refresh this page.</p>`);
+  const settings = (accts) => `
+      <label for="adAcct">Ad account</label>
+      ${accts ? `<select id="adAcct">${accts.map(a => `<option value="${esc(a.id)}" data-n="${esc(a.name)}" ${a.id === d.cfg.account_id ? 'selected' : ''}>${esc(a.name)} (${esc(a.id.replace('act_',''))})${a.active ? '' : ' · not active'}</option>`).join('')}</select>`
+              : `<input id="adAcct" class="tin" value="${esc(d.cfg.account_id)}" placeholder="act_1234567890">`}
+      <label for="adFilter" style="margin-top:12px">Only count campaigns whose name has (optional)</label>
+      <input id="adFilter" class="tin" maxlength="40" value="${esc(d.cfg.filter)}" placeholder="e.g. West">
+      <p class="note" style="margin-top:4px">Use this when one ad account runs ads for more than one restaurant. Put the word in each campaign's name.</p>
+      <label for="adStart" style="margin-top:12px">Ads started on</label>
+      <input id="adStart" type="date" class="tin" value="${esc(d.cfg.started)}" style="max-width:200px">
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn small" id="adSave" type="button">Save</button>${d.state === 'pick' ? '' : '<button class="btn line small" id="adCancel" type="button">Cancel</button>'}</div><div id="adMsg"></div>`;
+  const wireSettings = () => {
+    box.querySelector('#adSave').addEventListener('click', async e => { e.target.disabled = true;
+      const sel = box.querySelector('#adAcct'); const opt = sel.tagName === 'SELECT' ? sel.selectedOptions[0] : null;
+      try { await api('/dash/grow/ads/settings' + L, { method:'POST', body: JSON.stringify({ account_id: sel.value.trim(), account_name: opt ? opt.dataset.n : '',
+        filter: box.querySelector('#adFilter').value, started: box.querySelector('#adStart').value }) }); loadAds(loc, rng); }
+      catch(x) { e.target.disabled = false; box.querySelector('#adMsg').innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
+    const c = box.querySelector('#adCancel'); if (c) c.addEventListener('click', () => loadAds(loc, rng)); };
+  if (d.state === 'pick') {
+    if (!d.accounts.length) return wrap(`<p>No ad account found on this Facebook login. Create one in <a href="https://business.facebook.com" target="_blank" rel="noopener">Meta Business Suite</a> (Ads Manager), then <a href="${esc(d.link)}" target="_blank" rel="noopener">connect again</a> and tick it.</p>`);
+    wrap('<p style="margin-bottom:10px">Pick the ad account your ads run from.</p>' + settings(d.accounts)); wireSettings(); return; }
+  if (d.state === 'error') { wrap(`<div class="msg err">Facebook said: ${esc(d.error)}</div><p class="note" style="margin-top:8px">If it mentions permission, <a href="${esc(d.link)}" target="_blank" rel="noopener">connect again</a> and tick your ad account.</p>
+      <button class="btn line small" id="adEdit" type="button" style="margin-top:10px">Change ad account</button>`);
+    box.querySelector('#adEdit').addEventListener('click', () => { wrap(settings(null)); wireSettings(); }); return; }
+  const S = d.summary, n = d.now, b = d.before, mm = x => money(x).replace('.00','');
+  const rngBtn = (k, t) => `<button type="button" data-r="${k}" aria-pressed="${rng === k}" ${k === 'since' && !d.cfg.started ? 'disabled title="Set the date your ads started"' : ''}>${t}</button>`;
+  const fmtD = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+  const heardRows = Object.entries(d.heard || {}).sort((x, y) => y[1].orders - x[1].orders);
+  wrap(`
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="otabs" role="group" aria-label="Period" style="margin:0">${rngBtn('7d','7 days')}${rngBtn('30d','30 days')}${rngBtn('since','Since ads started')}</div>
+      <small>${fmtD(d.since)} – ${fmtD(d.until)} · compared with ${fmtD(d.prev_since)} – ${fmtD(d.prev_until)}${d.cfg.filter ? ` · campaigns with “${esc(d.cfg.filter)}”` : ''}</small></div>
+    <div class="tiles" style="margin-top:14px">
+      <div class="tile"><div class="k">Ad spend</div><div class="v">${mm(S.spend)}</div><div class="d">${num(d.ads.impressions)} views · ${num(d.ads.clicks)} clicks${d.ads.calls ? ` · ${num(d.ads.calls)} call taps` : ''}</div></div>
+      <div class="tile"><div class="k">Phone & text sales</div><div class="v">${mm(n.sales)}</div><div class="d">${delta(n.sales, b.sales, mm)} vs. before</div></div>
+      <div class="tile"><div class="k">New customers</div><div class="v">${num(n.new_customers)}</div><div class="d">${delta(n.new_customers, b.new_customers, num)}${S.cost_per_new ? ` · ${mm(S.cost_per_new)} each` : ''}</div></div>
+      <div class="tile"><div class="k">Sales from ads</div><div class="v">${mm(S.direct_sales)}</div><div class="d">${S.direct_return ? `<b>${S.direct_return}×</b> your ad spend` : 'said Facebook / Instagram, plus website'}</div></div>
+    </div>
+    <table class="tbl" style="width:100%;margin-top:16px;border-collapse:collapse">
+      <thead><tr><th style="text-align:left">Your restaurant</th><th class="num">Before ads</th><th class="num">With ads</th><th class="num">Change</th></tr></thead>
+      <tbody>${[['Orders', b.orders, n.orders, num], ['Sales', b.sales, n.sales, mm], ['First-time customers', b.new_customers, n.new_customers, num], ['Calls answered', b.calls, n.calls, num]]
+        .map(([k, x, y, f]) => `<tr><td>${k}</td><td class="num">${f(x)}</td><td class="num">${f(y)}</td><td class="num">${delta(y, x, f)}</td></tr>`).join('')}</tbody></table>
+    ${S.lift_return ? `<p style="margin-top:10px">Sales are up <b>${mm(S.lift_sales)}</b> on <b>${mm(S.spend)}</b> of ads: about <b>${S.lift_return}×</b> what you spent.</p>` : ''}
+    <p class="note" style="margin-top:6px">“Before” is the same number of days just before. Holidays, weather and other promotions move sales too, so read this as a guide.</p>
+    <h3 style="margin-top:18px;font-size:1rem">How first-time customers found you</h3>
+    ${heardRows.length ? `<ul class="list" style="margin-top:6px">${heardRows.map(([k, v]) => `<li style="display:flex;justify-content:space-between"><span style="text-transform:capitalize">${esc(k)}</span><span>${num(v.orders)} orders · ${mm(v.sales)}</span></li>`).join('')}</ul>`
+      : '<p class="note">No answers yet. Your AI host asks first-time callers and texters “How did you hear about us?”</p>'}
+    <h3 style="margin-top:18px;font-size:1rem">Website sales from ads</h3>
+    <p class="note">From your website's sales report (orders that came from Facebook or Instagram). Type them in for any days in this period.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">
+      <label style="margin:0">From<input type="date" id="wS" class="tin" value="${esc(d.since)}"></label>
+      <label style="margin:0">To<input type="date" id="wE" class="tin" value="${esc(d.until)}"></label>
+      <label style="margin:0">Orders<input type="number" id="wO" class="tin" min="0" style="max-width:90px"></label>
+      <label style="margin:0">Sales ($)<input type="text" id="wD" class="tin" inputmode="decimal" style="max-width:110px"></label>
+      <button class="btn small" id="wAdd" type="button">Add</button></div>
+    ${d.web.entries.length ? `<ul class="list" style="margin-top:8px">${d.web.entries.map(w => `<li style="display:flex;justify-content:space-between;gap:8px">${fmtD(w.start)} – ${fmtD(w.end)}: ${num(w.orders)} orders · ${mm(w.sales)}<button class="btn line small" data-wdel="${esc(w.id)}" type="button">Remove</button></li>`).join('')}</ul>` : ''}
+    <div id="adMsg"></div>
+    <details style="margin-top:18px"><summary>Day by day</summary>
+      <table class="tbl" style="width:100%;margin-top:8px;border-collapse:collapse"><thead><tr><th style="text-align:left">Day</th><th class="num">Ad spend</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead>
+      <tbody>${d.daily.slice().reverse().map(x => `<tr><td>${fmtD(x.date)}</td><td class="num">${mm(x.spend)}</td><td class="num">${num(x.orders)}</td><td class="num">${mm(x.sales)}</td></tr>`).join('')}</tbody></table></details>
+    ${d.campaigns.length ? `<details style="margin-top:10px"><summary>Campaigns</summary><ul class="list" style="margin-top:6px">${d.campaigns.map(c => `<li style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}</span><span>${mm(c.spend)} · ${num(c.clicks)} clicks</span></li>`).join('')}</ul></details>` : '<p class="note" style="margin-top:10px">No ad spend found for these days yet.</p>'}
+    <p style="margin-top:14px"><small>Ad account: ${esc(d.cfg.account_name || d.cfg.account_id)} · <a href="#" id="adEdit">Change</a></small></p>`);
+  box.querySelectorAll('[data-r]').forEach(x => x.addEventListener('click', () => { try { localStorage.setItem('rs_adsr', x.dataset.r); } catch(e) {} loadAds(loc, x.dataset.r); }));
+  box.querySelector('#adEdit').addEventListener('click', ev => { ev.preventDefault(); wrap(settings(null)); wireSettings(); });
+  box.querySelector('#wAdd').addEventListener('click', async e => { e.target.disabled = true;
+    try { await api('/dash/grow/ads/web' + L, { method:'POST', body: JSON.stringify({ start: box.querySelector('#wS').value, end: box.querySelector('#wE').value,
+      orders: box.querySelector('#wO').value, sales: box.querySelector('#wD').value }) }); loadAds(loc, rng); }
+    catch(x) { e.target.disabled = false; box.querySelector('#adMsg').innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
+  box.querySelectorAll('[data-wdel]').forEach(x => x.addEventListener('click', async () => { await api('/dash/grow/ads/web' + L, { method:'POST', body: JSON.stringify({ delete: x.dataset.wdel }) }); loadAds(loc, rng); }));
+}
 async function loadGrow(loc){
   const box = document.getElementById('grow'); if (!box) return;
   const L = '?loc=' + encodeURIComponent(loc.key);
@@ -762,10 +849,12 @@ async function loadGrow(loc){
       <div class="prog"><i style="width:${pct}%"></i></div>
       <ul class="cl">${d.checklist.map(x => `<li><span class="dot ${x.done ? 'ok' : ''}" aria-hidden="true"></span><div>${esc(x.label)}${x.done ? '' : `<small>${esc(x.tip)}</small>`}</div></li>`).join('')}</ul></section>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Social Autopilot</h2><span class="hint">Facebook & Instagram</span></div>${ap}</section>
+    <section class="panel" style="margin-bottom:24px" id="adsPanel"><div class="hd"><h2>Ad results</h2><span class="hint">Ad spend vs. your sales</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>
     <section class="panel"><div class="hd"><h2>Google profile</h2><span>${d.google.score}% complete</span></div>
       <div class="prog"><i style="width:${d.google.score}%"></i></div>
       <p class="note" style="margin:14px 22px 0">Most people find restaurants on Google. Tick each one when it's done on your <a href="https://business.google.com" target="_blank" rel="noopener">Google Business Profile</a>.</p>
       <ul class="cl" id="gbp">${d.google.checks.map(c => `<li><label><input type="checkbox" data-g="${esc(c.key)}" ${c.done ? 'checked' : ''}><span>${esc(c.label)}<small>${esc(c.tip)}</small></span></label></li>`).join('')}</ul></section>`;
+  loadAds(loc);
   box.querySelectorAll('[data-g]').forEach(cb => cb.addEventListener('change', async () => {
     const g = {}; box.querySelectorAll('[data-g]').forEach(x => g[x.dataset.g] = x.checked);
     try { await api('/dash/grow/settings' + L, { method:'POST', body: JSON.stringify({ gbp: g }) }); loadGrow(loc); } catch(e) { alertMsg(e.message); }
