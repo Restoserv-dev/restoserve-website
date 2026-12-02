@@ -744,6 +744,8 @@ async function loadAds(loc, rng){
       <button class="btn line small" id="adEdit" type="button" style="margin-top:10px">Change ad account</button>`);
     box.querySelector('#adEdit').addEventListener('click', () => { wrap(settings(null)); wireSettings(); }); return; }
   const S = d.summary, n = d.now, b = d.before, mm = x => money(x).replace('.00','');
+  const okB = d.before_ok !== false, okN = d.new_ok !== false;
+  const recFrom = d.records_from ? new Date(d.records_from + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '';
   const rngBtn = (k, t) => `<button type="button" data-r="${k}" aria-pressed="${rng === k}" ${k === 'since' && !d.cfg.started ? 'disabled title="Set the date your ads started"' : ''}>${t}</button>`;
   const fmtD = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
   const heardRows = Object.entries(d.heard || {}).sort((x, y) => y[1].orders - x[1].orders);
@@ -753,14 +755,15 @@ async function loadAds(loc, rng){
       <small>${fmtD(d.since)} – ${fmtD(d.until)} · compared with ${fmtD(d.prev_since)} – ${fmtD(d.prev_until)}${d.cfg.filter ? ` · campaigns with “${esc(d.cfg.filter)}”` : ''}</small></div>
     <div class="tiles" style="margin-top:14px">
       <div class="tile"><div class="k">Ad spend</div><div class="v">${mm(S.spend)}</div><div class="d">${num(d.ads.impressions)} views · ${num(d.ads.clicks)} clicks${d.ads.calls ? ` · ${num(d.ads.calls)} call taps` : ''}</div></div>
-      <div class="tile"><div class="k">Phone & text sales</div><div class="v">${mm(n.sales)}</div><div class="d">${delta(n.sales, b.sales, mm)} vs. before</div></div>
-      <div class="tile"><div class="k">New customers</div><div class="v">${num(n.new_customers)}</div><div class="d">${delta(n.new_customers, b.new_customers, num)}${S.cost_per_new ? ` · ${mm(S.cost_per_new)} each` : ''}</div></div>
+      <div class="tile"><div class="k">Phone & text sales</div><div class="v">${mm(n.sales)}</div><div class="d">${okB ? delta(n.sales, b.sales, mm) + ' vs. before' : 'no earlier records to compare'}</div></div>
+      <div class="tile"><div class="k">New customers</div><div class="v">${okN ? num(n.new_customers) : '–'}</div><div class="d">${okN ? delta(n.new_customers, b.new_customers, num) + (S.cost_per_new ? ` · ${mm(S.cost_per_new)} each` : '') : 'needs a month of history first'}</div></div>
       <div class="tile"><div class="k">Sales from ads</div><div class="v">${mm(S.direct_sales)}</div><div class="d">${S.direct_return ? `<b>${S.direct_return}×</b> your ad spend` : 'said Facebook / Instagram, plus website'}</div></div>
     </div>
     <table class="tbl" style="width:100%;margin-top:16px;border-collapse:collapse">
       <thead><tr><th style="text-align:left">Your restaurant</th><th class="num">Before ads</th><th class="num">With ads</th><th class="num">Change</th></tr></thead>
-      <tbody>${[['Orders', b.orders, n.orders, num], ['Sales', b.sales, n.sales, mm], ['First-time customers', b.new_customers, n.new_customers, num], ['Calls answered', b.calls, n.calls, num]]
-        .map(([k, x, y, f]) => `<tr><td>${k}</td><td class="num">${f(x)}</td><td class="num">${f(y)}</td><td class="num">${delta(y, x, f)}</td></tr>`).join('')}</tbody></table>
+      <tbody>${[['Orders', b.orders, n.orders, num, true], ['Sales', b.sales, n.sales, mm, true], ['First-time customers', b.new_customers, n.new_customers, num, okN], ['Calls answered', b.calls, n.calls, num, true]]
+        .map(([k, x, y, f, ok]) => `<tr><td>${k}</td><td class="num">${okB && ok ? f(x) : '<small>not recorded</small>'}</td><td class="num">${ok ? f(y) : '–'}</td><td class="num">${okB && ok ? delta(y, x, f) : '–'}</td></tr>`).join('')}</tbody></table>
+    ${okB ? '' : `<p class="note" style="margin-top:8px">RestoServe started recording your orders and calls on ${esc(recFrom)}, so there's nothing from before to compare with yet. Pick a shorter period, or check back once you have as many days before your ads as during them.</p>`}
     ${S.lift_return ? `<p style="margin-top:10px">Sales are up <b>${mm(S.lift_sales)}</b> on <b>${mm(S.spend)}</b> of ads: about <b>${S.lift_return}×</b> what you spent.</p>` : ''}
     <p class="note" style="margin-top:6px">“Before” is the same number of days just before. Holidays, weather and other promotions move sales too, so read this as a guide.</p>
     <h3 style="margin-top:18px;font-size:1rem">How first-time customers found you</h3>
