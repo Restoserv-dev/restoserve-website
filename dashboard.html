@@ -140,6 +140,34 @@
   .locked{display:flex;gap:10px;align-items:flex-start;background:var(--sage);border-radius:10px;padding:12px 14px;font-size:.9rem;margin-top:10px}
   .locked svg{flex:none;margin-top:2px}
   .upsell{padding:22px}
+  .otabs{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:14px}
+  .otabs button{border:0;background:transparent;border-radius:999px;padding:7px 18px;min-height:38px;font-weight:600;color:var(--text);cursor:pointer}
+  .otabs button[aria-pressed="true"]{background:var(--pine);color:#fff}
+  .prog{height:8px;background:var(--sage);border-radius:99px;overflow:hidden;margin:0 22px}
+  .prog i{display:block;height:100%;background:var(--green)}
+  .cl{list-style:none;padding:10px 22px 18px}
+  .cl li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:.95rem;color:var(--ink)}
+  .cl li:last-child{border-bottom:0}
+  .cl .dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #C9D0DA;margin-top:1px;display:flex;align-items:center;justify-content:center}
+  .cl .dot.ok{background:var(--green);border-color:var(--green)}
+  .cl .dot.ok::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg);margin-top:-2px}
+  .cl small{display:block;color:var(--text);font-size:.84rem;margin-top:2px}
+  .cl label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;width:100%}
+  .cl input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--green)}
+  .days{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .days label{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.9rem;cursor:pointer}
+  .plan{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:6px 22px 22px}
+  .pc{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+  .pc img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--sage)}
+  .pc .b{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .pc .w{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;font-weight:700;color:var(--ink)}
+  .pc textarea{min-height:88px;font-size:.88rem;padding:9px 10px}
+  .pc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+  .pc video{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  #apCta{width:100%;border:1.5px solid #D5D9E0;border-radius:10px;padding:12px 14px;color:var(--ink);background:#fff}
+  .libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+  .lib{position:relative}.lib img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+  .lib .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;line-height:1;cursor:pointer}
   .upsell h3{font-family:var(--display);font-weight:400;font-size:1.5rem;margin-bottom:6px}
   .upsell ul{list-style:none;margin:12px 0 18px}
   .upsell li{padding:4px 0 4px 24px;position:relative;font-size:.95rem;color:var(--ink)}
@@ -225,7 +253,7 @@ const store = {
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
 let session = store.get('rs_session') || '';
-let me = null, state = { view:'owner', loc:'', range: store.get('rs_range') || 'today' };
+let me = null, state = { view:'owner', loc:'', range: store.get('rs_range') || 'today', otab: store.get('rs_otab') || 'dash' };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => '$' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -392,11 +420,14 @@ function render(){
 }
 
 /* ---------- Owner ---------- */
+const otabs = () => `<div class="otabs" role="group" aria-label="Section"><button type="button" data-otab="dash" aria-pressed="${state.otab!=='grow'}">Dashboard</button><button type="button" data-otab="grow" aria-pressed="${state.otab==='grow'}">Grow</button></div>`;
+function wireOtabs(v){ v.querySelectorAll('[data-otab]').forEach(b => b.addEventListener('click', () => { state.otab = b.dataset.otab; store.set('rs_otab', state.otab); ownerView(); })); }
 function ownerView(){
   const v = document.getElementById('view');
   const loc = me.locations.find(l => l.key === state.loc) || me.locations[0];
+  if (state.otab === 'grow') return growView(v, loc);
   const ranges = [['today','Today'],['7d','7 days'],['month','This month']];
-  v.innerHTML = `
+  v.innerHTML = `${otabs()}
     <div class="bar">
       <div><h1>${esc(loc.name)}</h1><p class="sub">${loc.plan ? esc(loc.plan) + ' plan · ' : ''}Calls and orders from your AI phone host</p></div>
       <div class="controls">
@@ -415,6 +446,7 @@ function ownerView(){
       <div class="stack"><section class="panel" id="deals"><div class="hd"><h2>Flash Deals</h2></div><p class="loading">Loading…</p></section>
       <section class="panel" id="social"><div class="hd"><h2>Social posts</h2></div><p class="loading">Loading…</p></section></div>
     </div>`;
+  wireOtabs(v);
   const sel = v.querySelector('#locSel');
   if (sel) sel.addEventListener('change', () => { state.loc = sel.value; store.set('rs_loc', sel.value); ownerView(); });
   v.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => { state.range = b.dataset.range; store.set('rs_range', state.range); ownerView(); }));
@@ -631,6 +663,115 @@ async function loadSocial(loc){
       } catch(x) { e.target.disabled = false; e.target.textContent = d.ai ? 'Write my post' : 'Next'; msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; }
     });
   } catch(e) { box.innerHTML = `<div class="hd"><h2>Social posts</h2></div><p class="empty">${esc(e.message)}</p>`; }
+}
+
+/* ---------- Owner: Grow ---------- */
+function growView(v, loc){
+  v.innerHTML = `${otabs()}
+    <div class="bar"><div><h1>Grow ${esc(loc.name)}</h1><p class="sub">More orders from Google, Facebook and Instagram, handled for you</p></div>
+      <div class="controls">${me.locations.length > 1 ? `<select id="locSel" aria-label="Restaurant">${me.locations.map(l => `<option value="${esc(l.key)}" ${l.key===loc.key?'selected':''}>${esc(l.name)}</option>`).join('')}</select>` : ''}</div></div>
+    <div id="grow"><p class="loading">Loading…</p></div>`;
+  wireOtabs(v);
+  const sel = v.querySelector('#locSel');
+  if (sel) sel.addEventListener('change', () => { state.loc = sel.value; store.set('rs_loc', sel.value); ownerView(); });
+  loadGrow(loc);
+}
+async function loadGrow(loc){
+  const box = document.getElementById('grow'); if (!box) return;
+  const L = '?loc=' + encodeURIComponent(loc.key);
+  let d;
+  try { d = await api('/dash/grow' + L); } catch(e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  const done = d.checklist.filter(x => x.done).length, pct = Math.round(done / d.checklist.length * 100);
+  const a = d.autopilot, lib = a.source === 'library', days = [['mon','Mon'],['tue','Tue'],['wed','Wed'],['thu','Thu'],['fri','Fri'],['sat','Sat'],['sun','Sun']];
+  const stPill = s => ({approved:'<span class="pill g">Approved</span>', posted:'<span class="pill g">Posted</span>', 'partly posted':'<span class="pill a">Partly posted</span>',
+    planned:'<span class="pill a">Needs approval</span>', skipped:'<span class="pill n">Skipped</span>', missed:'<span class="pill n">Not approved in time</span>', failed:'<span class="pill r">Didn’t post</span>'})[s] || `<span class="pill n">${esc(s)}</span>`;
+  const kindLbl = k => ({dish:'Dish spotlight', special:'Special', review:'Customer review'})[k] || k;
+  let ap;
+  if (!a.allowed) ap = `<div class="upsell"><h3>Your socials, handled</h3><p>Three fresh posts a week on Facebook and Instagram, made from your menu photos, specials and real reviews, with your order number on every post.</p>
+      <p style="font-size:.92rem;margin:14px 0">Included in <b>Pro</b>, or as an add-on.</p><a class="btn" href="mailto:hello@restoserve.ai?subject=${encodeURIComponent('Social Autopilot - ' + loc.name)}">Turn it on</a></div>`;
+  else if (!a.ready) ap = '<p class="empty">Facebook and Instagram posting is being switched on. Check back soon.</p>';
+  else if (!a.connected) ap = `<div class="deal"><p>First, connect your restaurant's Facebook Page (and the Instagram business account linked to it).</p>
+      <a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener" style="margin-top:12px">Connect Facebook & Instagram</a><p class="note">Come back and refresh this page after you connect.</p></div>`;
+  else ap = `<div class="deal" id="apForm">
+      <div class="checks"><label><input type="checkbox" id="apOn" ${a.enabled ? 'checked' : ''}> <b>Autopilot is on</b></label></div>
+      <p class="note" style="margin-top:6px">Posting to ${esc(a.page)}${a.ig ? ' and Instagram @' + esc(a.ig) : ''}. Every Monday morning we plan the week's posts${lib ? ' from your photo library, your topics and real testimonials' : ' from your Square menu photos, your specials and your reviews'}.</p>
+      <label style="margin-top:14px">Photos come from</label>
+      <div class="checks">${a.has_menu ? `<label><input type="radio" name="apSrc" value="menu" ${!lib ? 'checked' : ''}> My Square menu photos</label>` : ''}
+      <label><input type="radio" name="apSrc" value="library" ${lib ? 'checked' : ''}> My photo library</label></div>
+      ${lib ? `<div id="apLib" style="margin-top:10px"><div class="libgrid">${a.library.map(ph => `<div class="lib"><img src="${esc(ph.url)}" alt="${esc(ph.label || 'Library photo')}"><button type="button" class="x" data-del="${esc(ph.id)}" aria-label="Remove photo">×</button></div>`).join('')}</div>
+        <label for="libFile" style="margin-top:8px">Add photos</label><input id="libFile" type="file" accept="image/*" multiple class="tin">
+        <p class="note" style="margin-top:6px">${a.library.length} photo(s). Add 6 or more so posts don't repeat.</p></div>` : ''}
+      <label style="margin-top:14px">Before posts go out</label>
+      <div class="checks"><label><input type="radio" name="apMode" value="approve" ${a.mode !== 'auto' ? 'checked' : ''}> I approve each post (we email you on Monday)</label>
+      <label><input type="radio" name="apMode" value="auto" ${a.mode === 'auto' ? 'checked' : ''}> Post automatically</label></div>
+      <label style="margin-top:14px">Post on</label>
+      <div class="days">${days.map(([k,t]) => `<label><input type="checkbox" name="apDay" value="${k}" ${a.days.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+      <label for="apAt" style="margin-top:14px">At</label><input id="apAt" type="time" value="${esc(a.at)}" class="tin" style="max-width:160px">
+      <label for="apSpecials" style="margin-top:14px">${lib ? 'Topics to post about (one per line)' : 'Your specials (one per line)'}</label>
+      <textarea id="apSpecials" rows="3" placeholder="${lib ? 'Every call answered, even on a Friday rush&#10;$5 delivery, no 30% commission' : 'Thursday: Dosa Night&#10;Weekends: Goat Pulav'}">${esc(a.specials)}</textarea>
+      <label for="apReviews" style="margin-top:14px">${lib ? 'Real testimonials' : 'Real reviews to share'} (paste them, one per paragraph, ending with — Name)</label>
+      <textarea id="apReviews" rows="4" placeholder="Best biryani in town, and the pickup was fast! — Sarah M.">${esc(a.reviews)}</textarea>
+      <p class="note" style="margin-top:6px">Only paste reviews real customers wrote, word for word.</p>
+      <label for="apCta" style="margin-top:14px">Call to action on every post (optional)</label>
+      <input id="apCta" type="text" class="tin" maxlength="60" value="${esc(a.cta)}" placeholder="${lib ? 'Call our demo (505) 588-7605' : 'Leave blank to use your order number'}">
+      <div class="checks" style="margin-top:12px"><label><input type="checkbox" id="apReels" ${a.reels ? 'checked' : ''}> Make one post a week a video Reel</label></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn small" id="apSave" type="button">Save</button><button class="btn line small" id="apPlan" type="button">Plan this week now</button></div>
+      <div id="apMsg"></div></div>
+      <div class="plan">${d.plan.length ? d.plan.map(p => `<div class="pc" data-id="${esc(p.id)}">${p.video ? `<video src="${esc(p.video)}" poster="${esc(p.image)}" controls muted playsinline preload="none"></video>` : `<img src="${esc(p.image)}" alt="${esc(kindLbl(p.kind))} post image" loading="lazy">`}
+        <div class="b"><div class="w"><span>${esc(p.when)}</span>${stPill(p.status)}</div><small>${esc(kindLbl(p.kind))}${p.video ? ' · Reel' : ''}${p.error ? ' · ' + esc(p.error) : ''}</small>
+        <label>Facebook</label><textarea data-f="facebook" ${['posted','partly posted'].includes(p.status) ? 'disabled' : ''}>${esc(p.facebook)}</textarea>
+        ${a.ig ? `<label>Instagram</label><textarea data-f="instagram" ${['posted','partly posted'].includes(p.status) ? 'disabled' : ''}>${esc(p.instagram)}</textarea>` : ''}
+        ${['posted','partly posted'].includes(p.status) ? '' : `<div class="acts">${p.status === 'approved' ? '<button class="btn line small" data-act="unapprove" type="button">Undo approve</button>' : '<button class="btn small" data-act="approve" type="button">Approve</button>'}
+          <button class="btn line small" data-act="save" type="button">Save words</button>${p.status !== 'skipped' ? '<button class="btn line small" data-act="skip" type="button">Skip</button>' : ''}
+          ${p.video ? '<button class="btn line small" data-act="unreel" type="button">Use photo instead</button>' : '<button class="btn line small" data-act="reel" type="button">Make it a Reel</button>'}</div>`}</div></div>`).join('')
+        : '<p class="empty" style="grid-column:1/-1">No posts planned yet. Turn Autopilot on and tap “Plan this week now”.</p>'}</div>`;
+  box.innerHTML = `
+    <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Get the most from RestoServe</h2><span>${done} of ${d.checklist.length} done</span></div>
+      <div class="prog"><i style="width:${pct}%"></i></div>
+      <ul class="cl">${d.checklist.map(x => `<li><span class="dot ${x.done ? 'ok' : ''}" aria-hidden="true"></span><div>${esc(x.label)}${x.done ? '' : `<small>${esc(x.tip)}</small>`}</div></li>`).join('')}</ul></section>
+    <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Social Autopilot</h2><span class="hint">Facebook & Instagram</span></div>${ap}</section>
+    <section class="panel"><div class="hd"><h2>Google profile</h2><span>${d.google.score}% complete</span></div>
+      <div class="prog"><i style="width:${d.google.score}%"></i></div>
+      <p class="note" style="margin:14px 22px 0">Most people find restaurants on Google. Tick each one when it's done on your <a href="https://business.google.com" target="_blank" rel="noopener">Google Business Profile</a>.</p>
+      <ul class="cl" id="gbp">${d.google.checks.map(c => `<li><label><input type="checkbox" data-g="${esc(c.key)}" ${c.done ? 'checked' : ''}><span>${esc(c.label)}<small>${esc(c.tip)}</small></span></label></li>`).join('')}</ul></section>`;
+  box.querySelectorAll('[data-g]').forEach(cb => cb.addEventListener('change', async () => {
+    const g = {}; box.querySelectorAll('[data-g]').forEach(x => g[x.dataset.g] = x.checked);
+    try { await api('/dash/grow/settings' + L, { method:'POST', body: JSON.stringify({ gbp: g }) }); loadGrow(loc); } catch(e) { alertMsg(e.message); }
+  }));
+  const msg = box.querySelector('#apMsg');
+  const alertMsg = (t, ok) => { const m = box.querySelector('#apMsg'); if (m) m.innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
+  const save = async () => {
+    const f = box.querySelector('#apForm');
+    await api('/dash/grow/settings' + L, { method:'POST', body: JSON.stringify({ enabled: f.querySelector('#apOn').checked,
+      mode: (f.querySelector('input[name=apMode]:checked') || {}).value, days: [...f.querySelectorAll('input[name=apDay]:checked')].map(x => x.value),
+      at: f.querySelector('#apAt').value, specials: f.querySelector('#apSpecials').value, reviews: f.querySelector('#apReviews').value,
+      source: (f.querySelector('input[name=apSrc]:checked') || {}).value || a.source, cta: f.querySelector('#apCta').value, reels: f.querySelector('#apReels').checked }) });
+  };
+  box.querySelectorAll('input[name=apSrc]').forEach(r => r.addEventListener('change', async () => { try { await save(); loadGrow(loc); } catch(x) { alertMsg(x.message); } }));
+  box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => { b.disabled = true;
+    try { await api('/dash/grow/photo' + L, { method:'POST', body: JSON.stringify({ delete: b.dataset.del }) }); loadGrow(loc); } catch(x) { alertMsg(x.message); } }));
+  const lf = box.querySelector('#libFile');
+  if (lf) lf.addEventListener('change', async e => {
+    const files = [...e.target.files]; if (!files.length) return; lf.disabled = true; alertMsg(`Uploading ${files.length} photo(s)…`, true);
+    try { await save(); for (const f of files) { const j = await toJpeg(f); await api('/dash/grow/photo' + L, { method:'POST', body: JSON.stringify({ image: j }) }); }
+      await loadGrow(loc); setTimeout(() => alertMsg('Photos added.', true), 50); } catch(x) { lf.disabled = false; alertMsg(x.message); }
+  });
+  if (box.querySelector('#apSave')) box.querySelector('#apSave').addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { await save(); await loadGrow(loc); setTimeout(() => alertMsg('Saved.', true), 50); } catch(x) { e.target.disabled = false; alertMsg(x.message); }
+  });
+  if (box.querySelector('#apPlan')) box.querySelector('#apPlan').addEventListener('click', async e => {
+    e.target.disabled = true; e.target.textContent = 'Planning… (about a minute)';
+    try { await save(); const r = await api('/dash/grow/plan' + L, { method:'POST', body: '{}' }); await loadGrow(loc); setTimeout(() => alertMsg(r.message, true), 50); }
+    catch(x) { e.target.disabled = false; e.target.textContent = 'Plan this week now'; alertMsg(x.message); }
+  });
+  box.querySelectorAll('.pc [data-act]').forEach(b => b.addEventListener('click', async () => {
+    const card = b.closest('.pc'), body = { id: card.dataset.id, action: b.dataset.act };
+    card.querySelectorAll('textarea[data-f]').forEach(t => body[t.dataset.f] = t.value);
+    if (body.action === 'approve' && !('instagram' in body)) body.instagram = body.facebook;
+    b.disabled = true; if (body.action === 'reel') b.textContent = 'Making video…';
+    try { await api('/dash/grow/item' + L, { method:'POST', body: JSON.stringify(body) }); loadGrow(loc); } catch(x) { b.disabled = false; alertMsg(x.message); }
+  }));
 }
 
 /* ---------- Partner: personal link and QR code ---------- */
