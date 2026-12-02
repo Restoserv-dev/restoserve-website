@@ -650,13 +650,17 @@ async function loadSocial(loc){
         q('#socAct').innerHTML = `<label for="capFb">Facebook post</label><textarea id="capFb" rows="4">${esc(r.facebook)}</textarea>
           ${d.page.ig ? `<label for="capIg">Instagram post</label><textarea id="capIg" rows="5">${esc(r.instagram)}</textarea>` : ''}
           <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="toFb" checked> Facebook</label>${d.page.ig ? '<label><input type="checkbox" id="toIg" checked> Instagram</label>' : ''}</div>
+          <div class="checks" style="margin-top:6px"><label><input type="checkbox" id="asReel"> Make it a 10-second video Reel</label></div>
+          <div id="reelHead" hidden><label for="reelTitle">Words on the video</label><input id="reelTitle" type="text" class="tin" maxlength="80" value="${esc(q('#socNote').value)}" style="width:100%;border:1.5px solid #D5D9E0;border-radius:10px;padding:10px 12px"></div>
           <div class="acts" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="socPost" type="button">Post now</button><button class="btn line small" id="socCancel" type="button">Start over</button></div>`;
         q('#socCancel').addEventListener('click', () => loadSocial(loc));
+        q('#asReel').addEventListener('change', e2 => { q('#reelHead').hidden = !e2.target.checked; });
         q('#socPost').addEventListener('click', async ev => {
           ev.target.disabled = true; ev.target.textContent = 'Posting…';
           try {
             const p = await api('/dash/social/publish?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ id: r.id,
-              facebook: q('#capFb').value, instagram: q('#capIg') ? q('#capIg').value : '', to_facebook: q('#toFb').checked, to_instagram: q('#toIg') ? q('#toIg').checked : false }) });
+              facebook: q('#capFb').value, instagram: q('#capIg') ? q('#capIg').value : '', to_facebook: q('#toFb').checked, to_instagram: q('#toIg') ? q('#toIg').checked : false,
+              reel: q('#asReel').checked, headline: q('#reelTitle') ? q('#reelTitle').value : '' }) });
             loadSocial(loc); setTimeout(() => { const m = document.getElementById('socMsg'); if (m) m.innerHTML = `<div class="msg ${p.ok ? 'ok' : 'err'}">${esc(p.message)}</div>`; }, 500);
           } catch(x) { ev.target.disabled = false; ev.target.textContent = 'Post now'; msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; }
         });
