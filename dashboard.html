@@ -610,7 +610,7 @@ async function partnerView(){
 function toJpeg(file){
   return new Promise((resolve, reject) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const max = 1280, k = Math.min(1, max / Math.max(img.width, img.height));
+    img.onload = () => { const max = 1440, k = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.88)); };
     img.onerror = () => reject(new Error('That file isn’t a photo we can read. Try a JPG or PNG.'));
@@ -631,36 +631,27 @@ async function loadSocial(loc){
       <button class="btn" id="pgSave" type="button" style="margin-top:12px">Use this Page</button></div>`;
       box.querySelector('#pgSave').addEventListener('click', async () => { await api('/dash/social/page?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ page_id: box.querySelector('#pgSel').value }) }); loadSocial(loc); }); return; }
     box.innerHTML = hd + `<div class="deal" id="soc">
-      <label for="socPhoto">Dish photos (pick 1 to 4)</label><input id="socPhoto" type="file" accept="image/*" multiple class="tin">
+      <label for="socPhoto">Dish photo</label><input id="socPhoto" type="file" accept="image/*" class="tin">
       <img id="socPrev" alt="" hidden style="width:100%;border-radius:10px;margin-top:10px">
-      <div id="socThumbs" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"></div>
-      <p class="note" id="socMulti" hidden style="margin-top:4px">The first photo is the main one. For a Reel, all photos play as a slideshow in this order.</p>
       <label for="socNote">A few words about it</label><textarea id="socNote" maxlength="400" placeholder="e.g. new goat fry biryani, weekends only"></textarea>
       <div id="socAct" style="margin-top:14px"><button class="btn" id="socDraft" type="button">${d.ai ? 'Write my post' : 'Next'}</button></div><div id="socMsg"></div>
       <p class="note">You'll see the posts before anything goes out.${d.page.ig ? '' : ' No Instagram business account is linked to this Page, so it posts to Facebook only.'}</p></div>
       <ul class="list recent">${d.posts.length ? d.posts.map(p => `<li>${esc((p.caption || '').slice(0, 90))}${(p.caption || '').length > 90 ? '…' : ''}<small>${dt(when(p.at))} · ${esc(p.status === 'posting' ? 'posting… (Reels take 2-5 minutes)' : p.status)}${p.error ? ' · ' + esc(p.error) : ''}</small></li>`).join('') : '<li><small>No posts yet.</small></li>'}</ul>`;
-    let jpeg = '', extras = [];
+    let jpeg = '';
     // While a post is still going out, re-check every 15 seconds (only if the owner isn't writing a new post).
     clearTimeout(window._socTimer);
     if (d.posts.some(p => p.status === 'posting')) {
       window._socTimer = setTimeout(() => { if (!jpeg && !box.querySelector('#capFb') && document.body.contains(box)) loadSocial(loc); }, 15000);
     }
     const q = id => box.querySelector(id), msg = q('#socMsg');
-    q('#socPhoto').addEventListener('change', async e => { msg.innerHTML = ''; const fs = [...e.target.files].slice(0, 4); if (!fs.length) return;
-      if (e.target.files.length > 4) msg.innerHTML = '<div class="msg err">Using the first 4 photos.</div>';
-      try {
-        const all = []; for (const f of fs) all.push(await toJpeg(f));
-        jpeg = all[0]; extras = all.slice(1);
-        q('#socPrev').src = jpeg; q('#socPrev').hidden = false;
-        q('#socThumbs').innerHTML = extras.map(x => `<img src="${x}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`).join('');
-        q('#socMulti').hidden = !extras.length;
-      } catch(x) { msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
+    q('#socPhoto').addEventListener('change', async e => { msg.innerHTML = ''; const f = e.target.files[0]; if (!f) return;
+      try { jpeg = await toJpeg(f); q('#socPrev').src = jpeg; q('#socPrev').hidden = false; } catch(x) { msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
     q('#socDraft').addEventListener('click', async e => {
       msg.innerHTML = '';
       if (!jpeg) { msg.innerHTML = '<div class="msg err">Add a photo first.</div>'; return; }
       e.target.disabled = true; e.target.textContent = d.ai ? 'Writing…' : 'Saving…';
       try {
-        const r = await api('/dash/social/draft?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ image: jpeg, extras, note: q('#socNote').value }) });
+        const r = await api('/dash/social/draft?loc=' + encodeURIComponent(loc.key), { method:'POST', body: JSON.stringify({ image: jpeg, note: q('#socNote').value }) });
         q('#socAct').innerHTML = `<label for="capFb">Facebook post</label><textarea id="capFb" rows="4">${esc(r.facebook)}</textarea>
           ${d.page.ig ? `<label for="capIg">Instagram post</label><textarea id="capIg" rows="5">${esc(r.instagram)}</textarea>` : ''}
           <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="toFb" checked> Facebook</label>${d.page.ig ? '<label><input type="checkbox" id="toIg" checked> Instagram</label>' : ''}</div>
@@ -669,7 +660,6 @@ async function loadSocial(loc){
           <div class="acts" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="socPost" type="button">Post now</button><button class="btn line small" id="socCancel" type="button">Start over</button></div>`;
         q('#socCancel').addEventListener('click', () => loadSocial(loc));
         q('#asReel').addEventListener('change', e2 => { q('#reelHead').hidden = !e2.target.checked; });
-        if (extras.length) { q('#asReel').checked = true; q('#reelHead').hidden = false; }
         q('#socPost').addEventListener('click', async ev => {
           ev.target.disabled = true; ev.target.textContent = 'Posting…';
           try {
