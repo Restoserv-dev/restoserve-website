@@ -636,8 +636,13 @@ async function loadSocial(loc){
       <label for="socNote">A few words about it</label><textarea id="socNote" maxlength="400" placeholder="e.g. new goat fry biryani, weekends only"></textarea>
       <div id="socAct" style="margin-top:14px"><button class="btn" id="socDraft" type="button">${d.ai ? 'Write my post' : 'Next'}</button></div><div id="socMsg"></div>
       <p class="note">You'll see the posts before anything goes out.${d.page.ig ? '' : ' No Instagram business account is linked to this Page, so it posts to Facebook only.'}</p></div>
-      <ul class="list recent">${d.posts.length ? d.posts.map(p => `<li>${esc((p.caption || '').slice(0, 90))}${(p.caption || '').length > 90 ? '…' : ''}<small>${dt(when(p.at))} · ${esc(p.status)}${p.error ? ' · ' + esc(p.error) : ''}</small></li>`).join('') : '<li><small>No posts yet.</small></li>'}</ul>`;
+      <ul class="list recent">${d.posts.length ? d.posts.map(p => `<li>${esc((p.caption || '').slice(0, 90))}${(p.caption || '').length > 90 ? '…' : ''}<small>${dt(when(p.at))} · ${esc(p.status === 'posting' ? 'posting… (Reels take 2-5 minutes)' : p.status)}${p.error ? ' · ' + esc(p.error) : ''}</small></li>`).join('') : '<li><small>No posts yet.</small></li>'}</ul>`;
     let jpeg = '';
+    // While a post is still going out, re-check every 15 seconds (only if the owner isn't writing a new post).
+    clearTimeout(window._socTimer);
+    if (d.posts.some(p => p.status === 'posting')) {
+      window._socTimer = setTimeout(() => { if (!jpeg && !box.querySelector('#capFb') && document.body.contains(box)) loadSocial(loc); }, 15000);
+    }
     const q = id => box.querySelector(id), msg = q('#socMsg');
     q('#socPhoto').addEventListener('change', async e => { msg.innerHTML = ''; const f = e.target.files[0]; if (!f) return;
       try { jpeg = await toJpeg(f); q('#socPrev').src = jpeg; q('#socPrev').hidden = false; } catch(x) { msg.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; } });
@@ -651,7 +656,7 @@ async function loadSocial(loc){
           ${d.page.ig ? `<label for="capIg">Instagram post</label><textarea id="capIg" rows="5">${esc(r.instagram)}</textarea>` : ''}
           <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="toFb" checked> Facebook</label>${d.page.ig ? '<label><input type="checkbox" id="toIg" checked> Instagram</label>' : ''}</div>
           <div class="checks" style="margin-top:6px"><label><input type="checkbox" id="asReel"> Make it a 10-second video Reel</label></div>
-          <div id="reelHead" hidden><label for="reelTitle">Words on the video</label><input id="reelTitle" type="text" class="tin" maxlength="80" value="${esc(q('#socNote').value)}" style="width:100%;border:1.5px solid #D5D9E0;border-radius:10px;padding:10px 12px"></div>
+          <div id="reelHead" hidden><label for="reelTitle">Words on the video (short, up to 6 words)</label><input id="reelTitle" type="text" class="tin" maxlength="48" placeholder="e.g. $5 delivery · Text to order" value="" style="width:100%;border:1.5px solid #D5D9E0;border-radius:10px;padding:10px 12px"></div>
           <div class="acts" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn small" id="socPost" type="button">Post now</button><button class="btn line small" id="socCancel" type="button">Start over</button></div>`;
         q('#socCancel').addEventListener('click', () => loadSocial(loc));
         q('#asReel').addEventListener('change', e2 => { q('#reelHead').hidden = !e2.target.checked; });
@@ -719,6 +724,12 @@ async function loadGrow(loc){
       <label for="apCta" style="margin-top:14px">Call to action on every post (optional)</label>
       <input id="apCta" type="text" class="tin" maxlength="60" value="${esc(a.cta)}" placeholder="${lib ? 'Call our demo (505) 588-7605' : 'Leave blank to use your order number'}">
       <div class="checks" style="margin-top:12px"><label><input type="checkbox" id="apReels" ${a.reels ? 'checked' : ''}> Make one post a week a video Reel</label></div>
+      <label style="margin-top:14px">Brand colors on your post images and Reels</label>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:500"><input type="color" id="apBg" value="${esc((a.brand || {}).bg || '#1E2A38')}" style="width:44px;height:36px;border:0;padding:0;background:none"> Background</label>
+        <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:500"><input type="color" id="apAccent" value="${esc((a.brand || {}).accent || '#F3A06C')}" style="width:44px;height:36px;border:0;padding:0;background:none"> Accent (lines and order number)</label>
+      </div>
+      <p class="note" style="margin-top:6px">Pick a dark background so white words stay easy to read. Applies to posts made after you save.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn small" id="apSave" type="button">Save</button><button class="btn line small" id="apPlan" type="button">Plan this week now</button></div>
       <div id="apMsg"></div></div>
       <div class="plan">${d.plan.length ? d.plan.map(p => `<div class="pc" data-id="${esc(p.id)}">${p.video ? `<video src="${esc(p.video)}" poster="${esc(p.image)}" controls muted playsinline preload="none"></video>` : `<img src="${esc(p.image)}" alt="${esc(kindLbl(p.kind))} post image" loading="lazy">`}
@@ -749,7 +760,8 @@ async function loadGrow(loc){
     await api('/dash/grow/settings' + L, { method:'POST', body: JSON.stringify({ enabled: f.querySelector('#apOn').checked,
       mode: (f.querySelector('input[name=apMode]:checked') || {}).value, days: [...f.querySelectorAll('input[name=apDay]:checked')].map(x => x.value),
       at: f.querySelector('#apAt').value, specials: f.querySelector('#apSpecials').value, reviews: f.querySelector('#apReviews').value,
-      source: (f.querySelector('input[name=apSrc]:checked') || {}).value || a.source, cta: f.querySelector('#apCta').value, reels: f.querySelector('#apReels').checked }) });
+      source: (f.querySelector('input[name=apSrc]:checked') || {}).value || a.source, cta: f.querySelector('#apCta').value, reels: f.querySelector('#apReels').checked,
+      brand_bg: f.querySelector('#apBg') ? f.querySelector('#apBg').value : '', brand_accent: f.querySelector('#apAccent') ? f.querySelector('#apAccent').value : '' }) });
   };
   box.querySelectorAll('input[name=apSrc]').forEach(r => r.addEventListener('change', async () => { try { await save(); loadGrow(loc); } catch(x) { alertMsg(x.message); } }));
   box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => { b.disabled = true;
