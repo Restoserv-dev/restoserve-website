@@ -726,6 +726,10 @@ async function loadBoost(loc){
     <div class="plan" id="bPosts" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${d.posts.map((p, i) => `<label class="pc" style="cursor:pointer;display:block">
       <input type="radio" name="bRef" value="${esc(p.ref)}" ${i === 0 ? 'checked' : ''} style="margin:8px"><img src="${esc(p.image)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover">
       <div class="b"><small>${fmtD(p.at)}</small><br><small>${esc(p.caption.slice(0, 70))}${p.caption.length > 70 ? '…' : ''}</small></div></label>`).join('')}</div>
+    ${loc.key.startsWith('restoserve') ? `<div style="margin-top:14px"><b>What should the ad do?</b>
+      <div class="checks" style="margin-top:6px;flex-direction:column;align-items:flex-start;gap:6px">
+        <label><input type="radio" name="bGoal" value="leads" checked> <b>Book a demo</b>: a button opens a short form inside Facebook/Instagram (name, phone, email, restaurant). Each request is emailed to you and saved in Leads.${d.calendly ? '' : ' <small>(Add CALENDLY_URL in Render so they can pick a meeting time right after.)</small>'}</label>
+        <label><input type="radio" name="bGoal" value="post"> Show the post to more people (likes, comments, shares)</label></div></div>` : ''}
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Daily budget ($)<input type="number" id="bDaily" class="tin" min="1" max="${d.max_daily}" step="1" value="10" style="max-width:110px"></label>
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Days<input type="number" id="bDays" class="tin" min="1" max="${d.max_days}" value="7" style="max-width:90px"></label>
@@ -760,7 +764,8 @@ async function loadBoost(loc){
     const ref = (box.querySelector('input[name=bRef]:checked') || {}).value;
     if (st() && !picked().length) { msg('Tick at least one state.'); return; }
     e.target.disabled = true; e.target.textContent = 'Creating…';
-    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: picked().join(', '), owners: q('#bOwners').checked }) });
+    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: picked().join(', '), owners: q('#bOwners').checked,
+        goal: (box.querySelector('input[name=bGoal]:checked') || {}).value || 'post' }) });
       await loadBoost(loc); const m = document.getElementById('bMsg'); if (m) m.innerHTML = `<div class="msg ok">${esc(r.message)}</div>`; }
     catch(x) { e.target.disabled = false; e.target.textContent = 'Create boost (paused)'; msg(x.message);
       if (/connect again/i.test(x.message)) q('#bMsg').insertAdjacentHTML('beforeend', `<p class="note"><a href="${esc(d.link)}" target="_blank" rel="noopener">Connect again</a>, then refresh.</p>`); }

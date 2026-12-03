@@ -104,6 +104,8 @@
   .hero-ctas{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
   .demo-chip{display:flex;align-items:center;gap:12px;padding:7px 22px 7px 8px;border:1.5px solid rgba(255,255,255,.28);border-radius:999px;color:#fff;min-height:50px;transition:border-color .2s}
   .demo-chip:hover{border-color:var(--saffron)}
+  .cal-box{margin-top:14px;min-height:640px;border-radius:12px;overflow:hidden}
+  .cal-box iframe{width:100%;min-height:640px;border:0}
   .demo-chip i{width:36px;height:36px;border-radius:50%;background:var(--saffron);display:grid;place-items:center;flex-shrink:0}
   .demo-chip i svg{width:18px;height:18px;fill:var(--pine)}
   .demo-chip small{display:block;font-size:.78rem;line-height:1.2;color:#A7B1BF}
@@ -325,6 +327,23 @@
   .copy{margin-top:52px;padding-top:24px;border-top:1px solid var(--line);font-size:.92rem}
   .float-call{position:fixed;right:18px;bottom:22px;height:50px;padding:0 20px;background:var(--accent);border-radius:999px;display:flex;align-items:center;gap:9px;z-index:40;color:#fff;font-size:.95rem;font-weight:700;box-shadow:0 12px 28px -8px rgba(158,58,11,.7)}
   .float-call svg{width:18px;height:18px;fill:#fff}
+  .book-card{position:fixed;right:18px;bottom:86px;width:330px;max-width:calc(100vw - 36px);background:#fff;color:#1E2A38;border-radius:16px;
+    box-shadow:0 18px 48px -12px rgba(20,30,40,.45);padding:16px 16px 14px;z-index:41;transform:translateY(12px);opacity:0;pointer-events:none;transition:.25s}
+  .book-card.show{transform:none;opacity:1;pointer-events:auto}
+  .book-card .bc-x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:1.3rem;line-height:1;color:#7A8594;cursor:pointer;padding:4px}
+  .book-card .bc-who{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .book-card .bc-who i{width:38px;height:38px;border-radius:50%;background:var(--accent);display:grid;place-items:center;flex-shrink:0}
+  .book-card .bc-who i svg{width:18px;height:18px;fill:#fff}
+  .book-card .bc-who b{display:block;font-size:.95rem}
+  .book-card .bc-who small{color:#5B6676;font-size:.8rem}
+  .book-card p{font-size:.9rem;color:#3D4756;margin:0 0 10px;line-height:1.4}
+  .book-card .bc-days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+  .book-card .bc-days button{border:1.5px solid #D5D9E0;background:#fff;border-radius:10px;padding:6px 0;font:inherit;font-size:.8rem;line-height:1.25;color:#1E2A38;cursor:pointer}
+  .book-card .bc-days button b{display:block;font-size:1rem}
+  .book-card .bc-days button[aria-pressed="true"]{border-color:var(--accent);background:#FFF4EC;color:var(--accent)}
+  .book-card .bc-go{width:100%;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:700;padding:11px;cursor:pointer}
+  .book-card .bc-alt{display:block;text-align:center;margin-top:8px;font-size:.82rem;color:#5B6676}
+  @media (max-width:520px){ .book-card{bottom:84px;right:12px;left:12px;width:auto} }
 
   /* Modal */
   .modal{position:fixed;inset:0;background:rgba(30,42,56,.7);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
@@ -905,12 +924,24 @@
 
 <a href="tel:+15055887605" class="float-call" aria-label="Call the demo line, (505) 588-7605"><svg aria-hidden="true"><use href="#i-phone"/></svg><span>Try the demo</span></a>
 
+<!-- Booking card: pick a day for a quick call -->
+<div class="book-card" id="bookCard" role="dialog" aria-label="Book a call with RestoServe AI">
+  <button class="bc-x" type="button" aria-label="Close">&times;</button>
+  <div class="bc-who"><i><svg aria-hidden="true"><use href="#i-phone"/></svg></i><span><b>Talk to a restaurant owner</b><small>RestoServe AI · Albuquerque</small></span></div>
+  <p>See how many calls and orders you could be missing. Pick a day for a free 15-minute call.</p>
+  <div class="bc-days" id="bcDays"></div>
+  <button class="bc-go" type="button" id="bcGo">Book my call</button>
+  <a class="bc-alt" href="tel:+15055887605">or try the AI demo line now: (505) 588-7605</a>
+</div>
+
 <!-- Demo modal -->
 <div class="modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoTitle">
   <div class="modal-box">
     <button class="close" type="button" aria-label="Close" data-close>&times;</button>
     <h3 id="demoTitle">Book a demo</h3>
     <p>Tell us about your restaurant and we’ll set up a 15-minute walkthrough. Or call the demo line now: <a href="tel:+15055887605" style="color:var(--accent);font-weight:600">(505) 588-7605</a>.</p>
+    <p class="cal-only" hidden><button type="button" class="btn small" data-pickslot>Pick a meeting time now</button></p>
+    <div class="cal-box" hidden></div>
     <div class="form-error" role="alert"></div>
     <form data-form="Demo request" novalidate>
       <input class="hp" type="text" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -932,7 +963,8 @@
       <textarea id="d_message" name="Message" rows="3"></textarea>
       <button type="submit" class="btn">Send</button>
     </form>
-    <div class="sent"><b>Thanks!</b>We’ll be in touch within one business day.</div>
+    <div class="sent"><b>Thanks!</b>We’ll be in touch within one business day.<span class="cal-only" hidden> Want to lock in a time now? Pick one below.</span></div>
+    <div class="cal-box cal-after" hidden></div>
   </div>
 </div>
 
@@ -1026,6 +1058,60 @@
 
   // Forms: emailed by your RestoServe server on Render. Put your server's address here (Render > restoserve-server > the URL at the top).
   const FORM_URL = 'https://restoserve-server.onrender.com/website-form';
+  // Booking calendar (Calendly link set on the server as CALENDLY_URL): shown in the demo window when available.
+  let CAL = '';
+  const calFrame = (box, name, email, date) => {
+    if (!CAL || !box) return;
+    const u = new URL(CAL);
+    u.searchParams.set('hide_gdpr_banner', '1');
+    if (date) { u.searchParams.set('month', date.slice(0, 7)); u.searchParams.set('date', date); }
+    if (name) u.searchParams.set('name', name);
+    if (email) u.searchParams.set('email', email);
+    box.innerHTML = `<iframe src="${u.toString()}" title="Pick a meeting time" loading="lazy"></iframe>`;
+    box.hidden = false;
+  };
+  fetch('https://restoserve-server.onrender.com/public/config').then(r => r.json()).then(c => {
+    if (!c || !/^https:\/\//.test(c.calendly || '')) return;
+    CAL = c.calendly;
+    document.querySelectorAll('.cal-only').forEach(el => el.hidden = false);
+  }).catch(() => {});
+  // Corner booking card: shows after a short read, once per visit, never again after it's closed.
+  (() => {
+    const card = document.getElementById('bookCard'); if (!card) return;
+    const store = { get: k => { try { return localStorage.getItem(k); } catch(e) { return null; } },
+                    set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} } };
+    if (store.get('rs_bookcard_closed')) return;
+    const days = document.getElementById('bcDays'), go = document.getElementById('bcGo');
+    const list = [], first = new Date();
+    if (first.getHours() >= 16) first.setDate(first.getDate() + 1);   // late in the day: start with tomorrow
+    for (let i = 0; i < 5; i++) { const x = new Date(first); x.setDate(first.getDate() + i); list.push(x); }
+    let pick = list[0];
+    const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    days.innerHTML = list.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${x.toLocaleDateString('en-US', {weekday:'short'})}<b>${x.getDate()}</b></button>`).join('');
+    days.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      days.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); pick = list[+b.dataset.i]; }));
+    const hide = () => { card.classList.remove('show'); store.set('rs_bookcard_closed', '1'); };
+    card.querySelector('.bc-x').addEventListener('click', hide);
+    go.addEventListener('click', () => {
+      hide();
+      const m = document.getElementById('demoModal'); closeAll(); openModal(m);
+      if (CAL) {
+        const box = m.querySelector('.modal-box');
+        box.querySelector('form').style.display = 'none';
+        const p = box.querySelector('[data-pickslot]'); if (p) p.parentElement.hidden = true;
+        calFrame(box.querySelector('.cal-box'), '', '', iso(pick));
+      }
+    });
+    setTimeout(() => { if (!document.querySelector('.modal.open')) card.classList.add('show'); }, 8000);
+  })();
+
+  document.querySelectorAll('[data-pickslot]').forEach(b => b.addEventListener('click', () => {
+    const box = b.closest('.modal-box');
+    box.querySelector('form').style.display = 'none';
+    b.parentElement.hidden = true;
+    calFrame(box.querySelector('.cal-box'));
+  }));
+
   document.querySelectorAll('form[data-form]').forEach(form => {
     const box = form.parentElement, err = box.querySelector('.form-error'), sent = box.querySelector('.sent');
     form.addEventListener('submit', async e => {
@@ -1042,6 +1128,10 @@
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw new Error('not sent');
         form.style.display = 'none'; sent.style.display = 'block';
+        if (form.dataset.form === 'Demo request' || form.dataset.form === 'Free trial request') {
+          const after = box.querySelector('.cal-after');
+          calFrame(after, data.Name || data['Your name'] || '', data.Email || '');
+        }
       } catch (x) {
         err.innerHTML = 'We couldn’t send this right now. Please email us at <a href="mailto:hello@restoserve.ai" style="text-decoration:underline">hello@restoserve.ai</a> or call (505) 588-7605.';
         err.style.display = 'block';
