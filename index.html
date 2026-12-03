@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RestoServe AI: Every Order, No Commission | AI Ordering for Restaurants</title>
-<meta name="description" content="RestoServe AI answers every call, takes pickup and delivery orders by phone or text, and sends them straight to your kitchen, without delivery app commissions. Built by a restaurant owner. Plans from $199 a month.">
+<title>RestoServe AI: One Stop. Everything Handled. | AI for Restaurants</title>
+<meta name="description" content="RestoServe AI answers every call, takes pickup and delivery orders by phone or text, and sends them straight to your kitchen, without delivery app commissions. Built by a restaurant owner. Plans start at $199 a month, with a 14-day free trial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -438,7 +438,8 @@
             <li><a href="#integration">Other POS</a></li>
           </ul>
         </li>
-        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="#savings">Savings</a></li>
+        <li><a href="#pricing">Plans</a></li>
         <li><a href="#partners">Partners</a></li>
         <li><a href="#faq">FAQ</a></li>
         <li class="nav-mobile-only"><a href="#" data-login>Customer login</a></li>
@@ -460,9 +461,9 @@
   <div class="container">
     <div class="hero-grid">
       <div>
-        <p class="kicker">RestoServe AI, your own ordering channel</p>
-        <h1>Every order. No commission.</h1>
-        <p class="intro">RestoServe AI answers every call, takes pickup and delivery orders by phone or text, and sends them straight to your kitchen, even during the Friday rush. No 15–30% to the delivery apps. Works with all major POS systems, including Square, Toast and Clover.</p>
+        <p class="kicker">RestoServe AI, your one-stop restaurant service</p>
+        <h1>One stop. Everything handled.</h1>
+        <p class="intro">Calls, texts, orders, delivery and marketing, all in one place. RestoServe AI answers every call and text, takes pickup and delivery orders, sends them straight to your kitchen and keeps your social media posting, even during the Friday rush. No 15–30% to the delivery apps.</p>
         <div class="hero-ctas">
           <button class="btn" data-demo type="button">Book a demo</button>
           <a class="demo-chip" href="tel:+15055887605"><i><svg aria-hidden="true"><use href="#i-phone"/></svg></i><span><small>Try the demo line</small><b>(505) 588-7605</b></span></a>
@@ -499,6 +500,155 @@
   </div>
 </section>
 
+<!-- Savings calculator -->
+<section id="savings" class="sec on-sage">
+<style>
+  .calc-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:start}
+  .calc-in{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:28px}
+  .calc-in h3{font-size:1rem;margin:22px 0 4px;color:var(--ink)}
+  .calc-in h3:first-child{margin-top:0}
+  .calc-row{margin:14px 0}
+  .calc-row label{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;color:var(--ink);margin-bottom:6px}
+  .calc-row label output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .calc-row input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+  .calc-out{background:var(--pine);color:#C9D0DA;border-radius:var(--r-card);padding:32px;position:sticky;top:110px}
+  .calc-out h3{color:#fff;font-size:1rem;font-weight:600}
+  .calc-big{font-family:var(--display);color:#fff;font-size:clamp(2.4rem,5vw,3.4rem);line-height:1.05;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .calc-big.keep{color:#8FD6AE}
+  .calc-sub{font-size:.95rem;margin-bottom:22px}
+  .calc-bars{display:grid;gap:12px;margin:8px 0 24px}
+  .calc-bar{font-size:.9rem}
+  .calc-bar .lab{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}
+  .calc-bar .lab b{color:#fff;font-variant-numeric:tabular-nums}
+  .calc-bar .track{height:10px;background:var(--pine-line);border-radius:99px;overflow:hidden;position:relative}
+  .calc-bar .lost{position:absolute;inset:0 auto 0 0;background:var(--saffron);border-radius:99px;transition:width .3s}
+  .calc-bar .kept{position:absolute;inset:0 auto 0 0;background:#8FD6AE;border-radius:99px;transition:width .3s}
+  .calc-key{display:flex;gap:18px;font-size:.85rem;margin-bottom:18px;flex-wrap:wrap}
+  .calc-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .calc-note{font-size:.82rem;color:#9AA6B5;margin-top:16px}
+  .calc-out .btn{width:100%}
+  .calc-plan{border:1px solid var(--pine-line);border-radius:10px;padding:14px 16px;margin:0 0 16px;display:grid;gap:2px}
+  .calc-plan span{font-size:.85rem}
+  .calc-plan b{color:#fff;font-size:1.25rem}
+  .calc-plan small{font-size:.85rem;color:#9AA6B5}
+  .calc-hint{display:block;font-size:.82rem;color:var(--text);margin:2px 0 10px}
+  .calc-typ{margin:4px 0 6px;background:var(--green-soft);color:var(--green);border:1px solid #BFE3CD;border-radius:999px;padding:10px 18px;font:600 .92rem var(--body);cursor:pointer;min-height:44px}
+  .calc-typ:hover{background:#D3EDDE}
+  @media (max-width:900px){.calc-grid{grid-template-columns:1fr}.calc-out{position:static}}
+</style>
+  <div class="container">
+    <p class="kicker">Savings calculator</p>
+    <h2 class="display wide">How much is your restaurant losing every month?</h2>
+    <p class="lead">Move the sliders to match your restaurant. See what delivery apps, phone time, missed calls, marketing and texting cost you today, and how much RestoServe could keep in your pocket.</p>
+    <div class="calc-grid">
+      <form class="calc-in" id="calcForm" onsubmit="return false" aria-label="Your restaurant's numbers">
+        <h3>Your restaurant</h3>
+        <div class="calc-row"><label for="c_sales">Total monthly sales <output for="c_sales"></output></label><input type="range" id="c_sales" min="10000" max="300000" step="5000" value="80000" data-fmt="usd"></div>
+        <button type="button" class="calc-typ" id="calcTypical">Fill in typical numbers for my size</button>
+
+        <h3>Delivery apps</h3>
+        <div class="calc-row"><label for="c_app">Monthly sales through delivery apps <output for="c_app"></output></label><input type="range" id="c_app" min="0" max="100000" step="500" value="16000" data-fmt="usd"><small class="calc-hint" id="h_app"></small></div>
+        <div class="calc-row"><label for="c_comm">Commission the apps take <output for="c_comm"></output></label><input type="range" id="c_comm" min="15" max="30" step="1" value="25" data-fmt="pct"><small class="calc-hint">Typical: delivery apps charge 15–30% per order.</small></div>
+        <div class="calc-row"><label for="c_move">App orders you move to your own phone and text delivery <output for="c_move"></output></label><input type="range" id="c_move" min="0" max="80" step="5" value="30" data-fmt="pct"></div>
+        <div class="calc-row"><label for="c_fee">Delivery fee you pay per direct order <output for="c_fee"></output></label><input type="range" id="c_fee" min="0" max="15" step="0.5" value="8" data-fmt="usd2"><small class="calc-hint">Set to $0 if your customers pay the delivery fee.</small></div>
+
+        <h3>Phones and customer service</h3>
+        <div class="calc-row"><label for="c_calls">Phone calls a day <output for="c_calls"></output></label><input type="range" id="c_calls" min="0" max="200" step="5" value="40" data-fmt="num"></div>
+        <div class="calc-row"><label for="c_mpct">Calls that go unanswered <output for="c_mpct"></output></label><input type="range" id="c_mpct" min="0" max="50" step="1" value="25" data-fmt="pct"><small class="calc-hint">Typical: a 2026 study of 12,000 restaurant calls found 25–40% went unanswered at fast casual and quick service restaurants.</small></div>
+        <div class="calc-row"><label for="c_avg">Average order <output for="c_avg"></output></label><input type="range" id="c_avg" min="15" max="100" step="1" value="35" data-fmt="usd"></div>
+        <div class="calc-row"><label for="c_hrs">Staff hours a day on the phone <output for="c_hrs"></output></label><input type="range" id="c_hrs" min="0" max="12" step="0.5" value="3" data-fmt="hrs"></div>
+        <div class="calc-row"><label for="c_wage">Hourly pay for that staff <output for="c_wage"></output></label><input type="range" id="c_wage" min="10" max="30" step="1" value="16" data-fmt="usd"></div>
+
+        <h3>Marketing and texting</h3>
+        <div class="calc-row"><label for="c_mkt">Monthly marketing spend (social media, agency, ads) <output for="c_mkt"></output></label><input type="range" id="c_mkt" min="0" max="20000" step="100" value="3600" data-fmt="usd"><small class="calc-hint" id="h_mkt"></small></div>
+        <div class="calc-row"><label for="c_sms">Monthly spend on text message tools <output for="c_sms"></output></label><input type="range" id="c_sms" min="0" max="500" step="10" value="100" data-fmt="usd"><small class="calc-hint">Typical: restaurant texting tools cost $29–$300 a month.</small></div>
+      </form>
+
+      <div class="calc-out" aria-live="polite">
+        <h3>You're losing about</h3>
+        <div class="calc-big" id="r_lost">$0</div>
+        <p class="calc-sub">a month today</p>
+        <h3>RestoServe could keep</h3>
+        <div class="calc-big keep" id="r_keep">$0</div>
+        <p class="calc-sub">a month in your pocket, about <b id="r_year" style="color:#fff">$0</b> a year</p>
+        <div class="calc-key"><span><i style="background:var(--saffron)"></i>Losing today</span><span><i style="background:#8FD6AE"></i>RestoServe keeps</span></div>
+        <div class="calc-bars" id="r_bars"></div>
+        <div class="calc-plan"><span>Recommended for you</span><b id="r_plan">Standard</b><small id="r_plan_why"></small></div>
+        <button class="btn" data-demo type="button">Book a demo to see your price</button>
+        <p class="calc-note">Estimates only, based on your numbers. We assume half of unanswered calls would have ordered, RestoServe handles about 75% of phone time, and about half of marketing spend is social posting and agency work that Social Autopilot replaces (your ad budget stays). Typical figures: marketing 3–6% of sales (Toast); unanswered calls (Revmo, The State of Restaurant Calls 2026); texting tools (SlickText). Your results will vary.</p>
+      </div>
+    </div>
+  </div>
+<script>
+(function(){
+  // Assumptions, easy to change
+  var MISSED_CALL_ORDER_RATE = 0.5;   // share of unanswered calls that would have ordered
+  var PHONE_TIME_HANDLED = 0.75;      // share of staff phone time the AI takes over
+  var MARKETING_REPLACED = 0.5;       // share of marketing spend that is posting/agency work Social Autopilot replaces
+  var TEXTING_REPLACED = 1;           // share of texting tool spend replaced by built-in texting
+  // Typical figures used by the "Fill in typical numbers" button
+  var TYP_APP_SHARE = 0.20, TYP_MKT_SHARE = 0.045, TYP_MISSED = 25, TYP_SMS = 100, TYP_HRS = 3, TYP_AVG_CHECK = 35;
+  var DAYS = 30;
+
+  var f = document.getElementById('calcForm'); if(!f) return;
+  var usd = function(n){ return '$' + Math.round(n).toLocaleString('en-US'); };
+  var fmt = {usd:usd, usd2:function(n){return '$'+n.toFixed(2);}, pct:function(n){return n+'%';}, hrs:function(n){return n+' hrs';}, num:function(n){return String(n);}};
+  var el = function(id){ return document.getElementById(id); };
+  var v = function(id){ return parseFloat(el(id).value) || 0; };
+  var set = function(id, n){ var e=el(id), st=parseFloat(e.step)||1; e.value = Math.min(parseFloat(e.max), Math.max(parseFloat(e.min), Math.round(n/st)*st)); };
+
+  function calc(){
+    f.querySelectorAll('input[type=range]').forEach(function(e){
+      var o = f.querySelector('output[for="'+e.id+'"]'); if(o) o.textContent = fmt[e.dataset.fmt](parseFloat(e.value));
+    });
+    var sales=v('c_sales');
+    el('h_app').textContent = 'Our estimate for a typical restaurant: about 20% of sales, ' + usd(sales*TYP_APP_SHARE) + ' for you.';
+    el('h_mkt').textContent = 'Typical: restaurants spend 3–6% of sales on marketing, ' + usd(sales*0.03) + '–' + usd(sales*0.06) + ' a month for you.';
+    var app=v('c_app'), comm=v('c_comm')/100, move=v('c_move')/100, avg=v('c_avg');
+    var appLost = app*comm;
+    var moved = app*move;
+    var appKeep = Math.max(0, moved*comm - (avg>0 ? moved/avg : 0)*v('c_fee'));
+    var missLost = v('c_calls')*(v('c_mpct')/100)*DAYS*MISSED_CALL_ORDER_RATE*avg;
+    var missKeep = missLost;
+    var phoneLost = v('c_hrs')*v('c_wage')*DAYS;
+    var phoneKeep = phoneLost*PHONE_TIME_HANDLED;
+    var mktLost = v('c_mkt'), mktKeep = mktLost*MARKETING_REPLACED;
+    var smsLost = v('c_sms'), smsKeep = smsLost*TEXTING_REPLACED;
+    var rows = [
+      ['Delivery app commissions', appLost, appKeep],
+      ['Orders lost to unanswered calls', missLost, missKeep],
+      ['Marketing spend', mktLost, mktKeep],
+      ['Staff time on the phone', phoneLost, phoneKeep],
+      ['Text message tools', smsLost, smsKeep]
+    ];
+    var lost=0, keep=0, max=1;
+    rows.forEach(function(r){ lost+=r[1]; keep+=r[2]; if(r[1]>max) max=r[1]; });
+    el('r_lost').textContent = usd(lost);
+    el('r_keep').textContent = usd(keep);
+    el('r_year').textContent = usd(keep*12);
+    var cpd = v('c_calls'), plan, why;
+    if (cpd <= 13) { plan = 'Lite'; why = 'Up to about 400 calls a month.'; }
+    else if (cpd <= 33) { plan = 'Standard'; why = 'Up to about 1,000 calls a month, with Social Autopilot included.'; }
+    else if (cpd <= 65) { plan = 'Pro'; why = 'Up to about 2,000 calls a month, with Social Autopilot and Flash Deals included.'; }
+    else { plan = 'Pay per order'; why = 'Unlimited calls. You pay a small fee per order instead.'; }
+    el('r_plan').textContent = plan; el('r_plan_why').textContent = why;
+    el('r_bars').innerHTML = rows.map(function(r){
+      return '<div class="calc-bar"><div class="lab"><span>'+r[0]+'</span><b>'+usd(r[1])+' &rarr; keep '+usd(r[2])+'</b></div>'+
+        '<div class="track"><span class="lost" style="width:'+(r[1]/max*100)+'%"></span><span class="kept" style="width:'+(r[2]/max*100)+'%"></span></div></div>';
+    }).join('');
+  }
+  el('calcTypical').addEventListener('click', function(){
+    var sales=v('c_sales');
+    set('c_app', sales*TYP_APP_SHARE); set('c_mkt', sales*TYP_MKT_SHARE); set('c_mpct', TYP_MISSED);
+    set('c_sms', TYP_SMS); set('c_hrs', TYP_HRS); set('c_avg', TYP_AVG_CHECK);
+    calc();
+  });
+  f.addEventListener('input', calc);
+  calc();
+})();
+</script>
+</section>
+
 <!-- How it works -->
 <section id="how" class="sec">
   <div class="container how-grid">
@@ -524,7 +674,7 @@
     <div class="feat-side">
       <span class="tag soon" style="margin:0 0 14px">New</span>
       <h2 class="display">Delivery, without the 30%</h2>
-      <p>Move your regulars off the delivery apps. Customers call or text your restaurant, pay up front by text link, and a DoorDash driver brings the food, with live tracking.</p>
+      <p>Move your regulars off the delivery apps. Customers call or text your restaurant, pay up front by text link, and a delivery driver brings the food, with live tracking.</p>
     </div>
     <ul class="feat-list">
       <li><h3>You pay a delivery fee, not a percentage</h3><p>The apps take 15–30% of every order. On a $60 order that’s $9–18, gone.</p></li>
@@ -572,7 +722,7 @@
       <div class="dark-panel">
         <div class="bg-photo"><img data-stock loading="lazy" src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1100&q=80" alt=""></div>
         <div class="big">$2,500</div>
-        <p>a month is what we paid for call answering at our own restaurant. Now every call gets answered, every order prints, and RestoServe plans start at $199 a month.</p>
+        <p>a month is what we paid for call answering at our own restaurant. Now every call gets answered, every order prints, and owners stop losing orders to a busy line.</p>
       </div>
       <img class="pic" style="margin-bottom:34px" src="173c8568-4c4b-495b-b52e-dc1d7c7d77c0-1024x344.png" data-remote="https://ivory-beaver-564637.hostingersite.com/wp-content/uploads/2026/11/173c8568-4c4b-495b-b52e-dc1d7c7d77c0-1024x344.png" alt="The AI knows your menu, hours and specials" loading="lazy">
       <h2>RestoServe knows your menu inside and out, answers questions about dishes, hours and specials, and sends complaints, refunds and catering to your manager.</h2>
@@ -597,7 +747,7 @@
       <li><h3>Catering and complaints go to you</h3><p>The AI emails your manager the details and transfers the call. Anyone who asks for a person gets one.</p></li>
       <li><h3>Remembers regulars</h3><p>Greets returning callers by name and can repeat their last order.</p></li>
       <li><h3>Order by text <span class="tag">New</span></h3><p>Customers text their order to your number. The AI replies, confirms and places it, just like a call.</p></li>
-      <li><h3>Delivery, no commission <span class="tag">New</span></h3><p>Delivery orders by phone or text, paid up front and delivered by DoorDash drivers with live tracking.</p></li>
+      <li><h3>Delivery, no commission <span class="tag">New</span></h3><p>Delivery orders by phone or text, paid up front and delivered by a local driver with live tracking.</p></li>
       <li><h3>Text-to-pay links <span class="tag">Pro</span></h3><p>Callers get a secure payment link by text, so orders are paid before pickup.</p></li>
       <li><h3>Profit dashboard <span class="tag soon">Coming soon</span></h3><p>Profit per dish, food cost and your whole business in one view.</p></li>
     </ul>
@@ -624,58 +774,28 @@
   </div>
 </section>
 
-<!-- Pricing -->
+<!-- Plans -->
 <section id="pricing" class="sec on-sage">
   <div class="container">
-    <h2 class="display">Simple, predictable pricing</h2>
-    <p class="lead" style="margin-bottom:60px">Per location, per month, on a 12-month plan. Every plan starts with a 14-day free trial, no card needed.</p>
+    <h2 class="display">A plan that fits your restaurant</h2>
+    <p class="plan-from" style="font-family:var(--display);font-size:clamp(1.6rem,3vw,2.2rem);color:var(--accent);margin:-4px 0 14px">Plans start at $199 a month</p>
+    <p class="lead" style="margin-bottom:40px">Plans are based on your call volume and number of locations, so you only pay for what you use. Every plan starts with a 14-day free trial, no card needed.</p>
     <div class="plans">
-      <div class="plan">
-        <span class="tier">Lite</span>
-        <span class="price">$199<small>/mo</small></span>
-        <span class="mins">250 minutes a month</span>
-        <span class="calls">about 155 calls</span>
-        <span class="yearly">Pay yearly: $1,990 (save $398)</span>
-        <ul><li>Answers every call, 24/7</li><li>Orders emailed to you</li><li>Catering and complaints to your manager</li></ul>
-        <a class="btn outline" href="#start">Start free trial</a>
-      </div>
-      <div class="plan">
-        <span class="tier">Starter</span>
-        <span class="price">$299<small>/mo</small></span>
-        <span class="mins">500 minutes a month</span>
-        <span class="calls">about 310 calls</span>
-        <span class="yearly">Pay yearly: $2,990 (save $598)</span>
-        <ul><li>Answers every call, 24/7</li><li>Orders emailed to you</li><li>Catering and complaints to your manager</li><li>Call transcripts</li></ul>
-        <a class="btn outline" href="#start">Start free trial</a>
-      </div>
-      <div class="plan hot">
-        <span class="tier">Standard, most popular</span>
-        <span class="price">$449<small>/mo</small></span>
-        <span class="mins">900 minutes a month</span>
-        <span class="calls">about 560 calls</span>
-        <span class="yearly">Pay yearly: $4,490 (save $898)</span>
-        <ul><li>Everything in Starter</li><li>Orders print in your kitchen</li><li>Live menu and sold-out sync</li><li>Call-back order changes</li><li>Call recordings</li></ul>
-        <a class="btn" href="#start">Start free trial</a>
-      </div>
-      <div class="plan">
-        <span class="tier">Pro</span>
-        <span class="price">$649<small>/mo</small></span>
-        <span class="mins">1,400 minutes a month</span>
-        <span class="calls">about 875 calls</span>
-        <span class="yearly">Pay yearly: $6,490 (save $1,298)</span>
-        <ul><li>Everything in Standard</li><li>Text-to-pay links</li><li>Flash Deals included: text a deal to your regular customers</li><li>Priority support</li></ul>
-        <a class="btn outline" href="#start">Start free trial</a>
-      </div>
+      <div class="plan"><span class="tier">Lite</span><span class="mins">Up to about 400 calls a month</span><ul><li>Phone and text ordering</li><li>Orders sent to your kitchen</li><li>Owner dashboard</li></ul><button class="btn outline" data-demo type="button">Book a demo</button></div>
+      <div class="plan hot"><span class="tier">Standard, most popular</span><span class="mins">Up to about 1,000 calls a month</span><ul><li>Everything in Lite</li><li>Call recordings</li><li>Social Autopilot included</li></ul><button class="btn" data-demo type="button">Book a demo</button></div>
+      <div class="plan"><span class="tier">Pro</span><span class="mins">Up to about 2,000 calls a month</span><ul><li>Everything in Standard</li><li>Flash Deals included</li><li>Text-to-pay links</li><li>Priority support</li></ul><button class="btn outline" data-demo type="button">Book a demo</button></div>
+      <div class="plan"><span class="tier">Pay per order</span><span class="mins">Unlimited calls</span><ul><li>A low monthly fee plus a small fee per order</li><li>Pass the order fee on to customers if you like</li><li>Call recordings</li></ul><button class="btn outline" data-demo type="button">Book a demo</button></div>
     </div>
+    <p style="font-size:.95rem;margin:18px 0 34px">Add-ons: delivery (a small fee per delivery), Social Autopilot, Ad Boost and Flash Deals, or all three marketing add-ons in the Growth Bundle.</p>
     <div class="fine">
-      <div><b>Flash Deals</b>Text a deal to your regular customers to fill slow hours. Included in Pro, $49/mo add-on for Starter and Standard.</div>
-      <div><b>One-time setup</b>$499, or $749 for Pro.</div>
-      <div><b>Extra minutes</b>$0.45 a minute on every plan. Calls are never cut off, and we alert you at 80% and 100%.</div>
-      <div><b>More locations</b>3 or more locations get 10% off each extra location.</div>
+      <div><b>14-day free trial</b>Try it on your real phone line before you pay anything.</div>
+      <div><b>Live in 48 hours</b>We load your menu, connect your POS and test every order with you.</div>
+      <div><b>No surprises</b>Calls are never cut off, and we alert you before you reach your monthly minutes.</div>
+      <div><b>More locations</b>Restaurants with 3 or more locations get a discount on each extra location.</div>
     </div>
     <div class="offer">
-      <div><b>Founding offer: free setup for our first 10 restaurants</b><br><span style="font-size:.92rem">Call counts are estimates, based on an average call of about 1.6 minutes.</span></div>
-      <a class="btn" href="#start">Claim a spot</a>
+      <div><b>Founding offer: free setup for our first 10 restaurants</b><br><span style="font-size:.92rem">Book a 20-minute demo and we'll show you the right plan and price for your restaurant.</span></div>
+      <button class="btn" data-demo type="button">Book a demo</button>
     </div>
   </div>
 </section>
@@ -757,7 +877,7 @@
       <details><summary>Do I have to change my POS?</summary><p>No. RestoServe works with Square, Toast, Clover, SpotOn and other POS systems. We set up the connection for your system, and every order reaches your kitchen.</p></details>
       <details><summary>Can I keep my phone number?</summary><p>Yes. Calls your staff don’t pick up forward to your AI host, so customers keep calling the number they know.</p></details>
       <details><summary>What if a caller wants a real person?</summary><p>The AI connects them to your manager. Complaints, refunds and catering always go to you, with the details emailed so nothing is lost.</p></details>
-      <details><summary>Do you handle delivery?</summary><p>Yes. Customers call or text your restaurant for delivery, pay up front by a secure text link, and a DoorDash driver delivers with live tracking. You pay a delivery fee instead of a 15–30% commission, and you keep your own menu prices and your customers. Ask us for pricing.</p></details>
+      <details><summary>Do you handle delivery?</summary><p>Yes. Customers call or text your restaurant for delivery, pay up front by a secure text link, and a delivery driver brings it with live tracking. You pay a delivery fee instead of a 15–30% commission, and you keep your own menu prices and your customers. Ask us for pricing.</p></details>
       <details><summary>Can customers order by text?</summary><p>Yes. Customers text their order to your restaurant’s number. The AI answers, confirms the items and pickup time, and the order goes to your kitchen like a phone order.</p></details>
       <details><summary>How do customers pay?</summary><p>At pickup, like today. On Pro, the AI can also text a secure payment link. It never takes card numbers over the phone.</p></details>
       <details><summary>What if we run out of a dish?</summary><p>Mark it sold out in your POS, or send us a quick message, and the AI stops offering it within minutes.</p></details>
@@ -841,7 +961,7 @@
         <label for="s_email">Email</label><input id="s_email" name="Email" type="email" autocomplete="email" required>
         <div class="two">
           <div><label for="s_pos">Your POS</label><select id="s_pos" name="POS"><option>Square</option><option>Toast</option><option>Clover</option><option>SpotOn</option><option>Other</option><option>No POS</option></select></div>
-          <div><label for="s_plan">Plan</label><select id="s_plan" name="Plan"><option>Not sure yet</option><option>Lite $199</option><option>Starter $299</option><option selected>Standard $449</option><option>Pro $649</option></select></div>
+          <div><label for="s_plan">Plan</label><select id="s_plan" name="Plan"><option selected>Not sure yet</option><option>Lite</option><option>Standard</option><option>Pro</option><option>Pay per order</option></select></div>
         </div>
         <div class="two">
           <div><label for="s_locs">Locations</label><input id="s_locs" name="Locations" type="number" min="1" value="1"></div>
@@ -911,7 +1031,7 @@
       </div>
       <div>
         <h4>Product</h4>
-        <ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#integration">Works with</a></li><li><a href="#pricing">Pricing</a></li></ul>
+        <ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#integration">Works with</a></li><li><a href="#pricing">Plans</a></li></ul>
       </div>
       <div>
         <h4>Company</h4>

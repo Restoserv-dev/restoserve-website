@@ -229,6 +229,7 @@
     .hide-sm{display:none}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  body.is-staff .admin-only, body.is-staff [data-csv], body.is-staff #boostPanel, body.is-staff .staff-hide{display:none!important}
 </style>
 </head>
 <body>
@@ -402,6 +403,7 @@ async function start(){
   document.getElementById('whoName').textContent = me.name;
   document.getElementById('who').hidden = false;
   state.view = me.admin ? 'admin' : (me.owner && me.locations.length ? 'owner' : 'partner');
+  document.body.classList.toggle('is-staff', !!me.staff);
   const saved = store.get('rs_loc');
   state.loc = (me.locations.find(l => l.key === saved) || me.locations[0] || {}).key || '';
   render();
@@ -410,8 +412,9 @@ async function start(){
 function render(){
   const views = [];
   if (me.admin) views.push(['admin','Overview'], ['customers','Customers']);
-  if (me.owner && me.locations.length) views.push(['owner', me.admin ? 'Restaurants' : 'My restaurant']);
-  if (me.partner) views.push(['partner', me.admin ? 'Leads and partners' : 'Partner portal']);
+  if (me.staff) views.push(['customers','Setup']);
+  if (me.owner && me.locations.length) views.push(['owner', (me.admin || me.staff) ? 'Restaurants' : 'My restaurant']);
+  if (me.partner) views.push(['partner', me.admin ? 'Leads and partners' : me.staff ? 'Leads' : 'Partner portal']);
   app.innerHTML = `<main><div class="wrap">
     ${views.length > 1 ? `<div class="views" role="group" aria-label="Section">${views.map(([k,t]) => `<button type="button" data-view="${k}" aria-pressed="${state.view===k}">${t}</button>`).join('')}</div>` : ''}
     <div id="view"></div></div></main>`;
@@ -470,7 +473,7 @@ async function loadOverview(q){
     if (o.plan_minutes && o.month_minutes != null) {
       const pct = Math.min(100, Math.round(o.month_minutes / o.plan_minutes * 100));
       usage.hidden = false;
-      usage.innerHTML = `<div class="row"><span><b>${num(o.month_minutes)}</b> of ${num(o.plan_minutes)} plan minutes used ${o.past ? 'in ' + esc(o.month_label) : 'this month'}</span><span>${pct >= 100 ? 'Extra minutes are $0.45 each' : num(o.plan_minutes - o.month_minutes) + ' left'}</span></div>
+      usage.innerHTML = `<div class="row"><span><b>${num(o.month_minutes)}</b> of ${num(o.plan_minutes)} plan minutes used ${o.past ? 'in ' + esc(o.month_label) : 'this month'}</span><span>${pct >= 100 ? 'Extra minutes are $0.22 each' : num(o.plan_minutes - o.month_minutes) + ' left'}</span></div>
         <div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Plan minutes used"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${pct}%"></i></div>`;
     }
   } catch(e) { tiles.innerHTML = `<div class="tile" style="grid-column:1/-1"><div class="k">${esc(e.message)}</div></div>`; }
@@ -491,7 +494,7 @@ async function loadCalls(q, loc){
       const c = calls[b.dataset.i], det = b.nextElementSibling, open = det.hidden;
       det.hidden = !open; b.setAttribute('aria-expanded', open);
       if (open && !det.innerHTML) {
-        const locks = (has(loc,'recordings') ? '' : lockNote('Call recordings', 'Standard')) + (has(loc,'transcripts') ? '' : lockNote('Full transcripts', 'Starter'));
+        const locks = (has(loc,'recordings') ? '' : lockNote('Call recordings', 'Standard')) + (has(loc,'transcripts') ? '' : lockNote('Full transcripts', 'Lite'));
         if (!has(loc,'recordings') && !has(loc,'transcripts')) { det.innerHTML = locks; return; }
         det.innerHTML = '<p class="loading" style="padding:4px 0">Loading call…</p>';
         api(`/dash/call?loc=${encodeURIComponent(loc.key)}&call_id=${encodeURIComponent(c.id)}`).then(r => {
@@ -534,7 +537,7 @@ async function loadDeals(loc){
         <textarea id="dealText" maxlength="240" placeholder="e.g. 20% off chicken biryani tonight until 9pm"></textarea>
         <div class="count"><span id="dealCount">0</span>/240</div>
         <div class="preview"><small>What customers get</small><span id="dealPrev"></span></div>
-        <div id="dealAct" style="margin-top:14px"><button class="btn" id="dealBtn" type="button" ${left<=0||!d.subscribers?'disabled':''}>Send to ${num(d.subscribers)} customers</button></div>
+        <div id="dealAct" class="staff-hide" style="margin-top:14px"><button class="btn" id="dealBtn" type="button" ${left<=0||!d.subscribers?'disabled':''}>Send to ${num(d.subscribers)} customers</button></div>
         <div id="dealMsg"></div>
         <p class="note">Deals go out between 8am and 9pm, up to ${d.limit} a month. Every text includes "Reply STOP to opt out."</p>
       </div>
@@ -623,7 +626,7 @@ async function loadSocial(loc){
     const d = await api('/dash/social?loc=' + encodeURIComponent(loc.key));
     const hd = '<div class="hd"><h2>Social posts</h2>' + (d.page ? `<span>${esc(d.page.name)}${d.page.ig ? ' · @' + esc(d.page.ig) : ''} · <a href="#" id="pgChange">Change</a></span>` : '') + '</div>';
     if (d.locked) { box.innerHTML = hd + `<div class="upsell"><h3>Post a dish in seconds</h3><p>Snap a photo, add a few words, and we write the post and share it on Facebook and Instagram.</p>
-      <p style="font-size:.92rem;margin:14px 0">Included in <b>Pro</b>, or as an add-on.</p><a class="btn" href="mailto:hello@restoserve.ai?subject=${encodeURIComponent('Add social posts - ' + loc.name)}">Ask about it</a></div>`; return; }
+      <p style="font-size:.92rem;margin:14px 0">Included in <b>Standard</b> and <b>Pro</b>, or as an add-on.</p><a class="btn" href="mailto:hello@restoserve.ai?subject=${encodeURIComponent('Add social posts - ' + loc.name)}">Ask about it</a></div>`; return; }
     if (!d.ready) { box.innerHTML = hd + '<p class="empty">Facebook and Instagram posting is being switched on. Check back soon.</p>'; return; }
     if (!d.pages.length) { box.innerHTML = hd + `<div class="deal"><p>Connect your restaurant's Facebook Page (and the Instagram business account linked to it). You'll log in to Facebook and pick your Page.</p>
       <a class="btn" href="${esc(d.link)}" target="_blank" rel="noopener" style="margin-top:12px">Connect Facebook & Instagram</a><p class="note">Refresh this page after you connect.</p></div>`; return; }
@@ -862,7 +865,7 @@ async function loadAds(loc, rng){
       <table class="tbl" style="width:100%;margin-top:8px;border-collapse:collapse"><thead><tr><th style="text-align:left">Day</th><th class="num">Ad spend</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead>
       <tbody>${d.daily.slice().reverse().map(x => `<tr><td>${fmtD(x.date)}</td><td class="num">${mm(x.spend)}</td><td class="num">${num(x.orders)}</td><td class="num">${mm(x.sales)}</td></tr>`).join('')}</tbody></table></details>
     ${d.campaigns.length ? `<details style="margin-top:10px"><summary>Campaigns</summary><ul class="list" style="margin-top:6px">${d.campaigns.map(c => `<li style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}</span><span>${mm(c.spend)} · ${num(c.clicks)} clicks</span></li>`).join('')}</ul></details>` : '<p class="note" style="margin-top:10px">No ad spend found for these days yet.</p>'}
-    <p style="margin-top:14px"><small>Ad account: ${esc(d.cfg.account_name || d.cfg.account_id)} · <a href="#" id="adEdit">Change</a></small></p>`);
+    <p style="margin-top:14px"><small>Ad account: ${esc(d.cfg.account_name || d.cfg.account_id)}<span class="staff-hide"> · <a href="#" id="adEdit">Change</a></span></small></p>`);
   box.querySelectorAll('[data-r]').forEach(x => x.addEventListener('click', () => { try { localStorage.setItem('rs_adsr', x.dataset.r); } catch(e) {} loadAds(loc, x.dataset.r); }));
   box.querySelector('#adEdit').addEventListener('click', ev => { ev.preventDefault(); wrap(settings(null)); wireSettings(); });
   box.querySelector('#wAdd').addEventListener('click', async e => { e.target.disabled = true;
@@ -883,7 +886,7 @@ async function loadGrow(loc){
   const kindLbl = k => ({dish:'Dish spotlight', special:'Special', review:'Customer review'})[k] || k;
   let ap;
   if (!a.allowed) ap = `<div class="upsell"><h3>Your socials, handled</h3><p>Three fresh posts a week on Facebook and Instagram, made from your menu photos, specials and real reviews, with your order number on every post.</p>
-      <p style="font-size:.92rem;margin:14px 0">Included in <b>Pro</b>, or as an add-on.</p><a class="btn" href="mailto:hello@restoserve.ai?subject=${encodeURIComponent('Social Autopilot - ' + loc.name)}">Turn it on</a></div>`;
+      <p style="font-size:.92rem;margin:14px 0">Included in <b>Standard</b> and <b>Pro</b>, or as an add-on.</p><a class="btn" href="mailto:hello@restoserve.ai?subject=${encodeURIComponent('Social Autopilot - ' + loc.name)}">Turn it on</a></div>`;
   else if (!a.ready) ap = '<p class="empty">Facebook and Instagram posting is being switched on. Check back soon.</p>';
   else if (!a.connected) ap = `<div class="deal"><p>First, connect your restaurant's Facebook Page (and the Instagram business account linked to it).</p>
       <a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener" style="margin-top:12px">Connect Facebook & Instagram</a><p class="note">Come back and refresh this page after you connect.</p></div>`;
@@ -1017,7 +1020,7 @@ function leadForm(){
       <label for="lf_o">Owner's name</label><input id="lf_o" type="text" class="tin">
       <label for="lf_p">Owner's phone</label><input id="lf_p" type="tel" class="tin">
       <label for="lf_e">Owner's email (optional)</label><input id="lf_e" type="email" class="tin">
-      <label for="lf_pl">Plan they're interested in</label><select id="lf_pl"><option>Not sure yet</option><option>Lite $199</option><option>Starter $299</option><option>Standard $449</option><option>Pro $649</option></select>
+      <label for="lf_pl">Plan they're interested in</label><select id="lf_pl"><option>Not sure yet</option><option>Lite $199</option><option>Standard $399</option><option>Pro $649</option><option>Per Order $249 + $1/order</option></select>
       <label for="lf_n">Notes (optional)</label><textarea id="lf_n" rows="3" placeholder="Best time to call, their POS, anything useful"></textarea>
       <div id="lfMsg"></div>
       <div class="facts"><button class="btn small" type="submit">Add restaurant</button><button class="btn line small" type="button" id="lfCancel">Cancel</button></div>
@@ -1063,10 +1066,10 @@ async function adminView(){
       ['Phone order sales', money(t.sales), num(t.orders) + ' orders']
     ].map(([k,val,dd]) => `<div class="tile"><div class="k">${k}</div><div class="v">${val}</div><div class="d">${esc(dd)}</div></div>`).join('');
     document.getElementById('arows').innerHTML = `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>Minutes used</th><th class="num">Calls</th><th class="num">Today</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead><tbody>` +
-      d.restaurants.map(r => { const pct = r.minutes == null ? 0 : Math.min(100, Math.round(r.minutes / r.plan_minutes * 100));
+      d.restaurants.map(r => { const pct = (r.minutes == null || !r.plan_minutes) ? 0 : Math.min(100, Math.round(r.minutes / r.plan_minutes * 100));
         return `<tr class="click" data-loc="${esc(r.key)}" tabindex="0"><td><b>${esc(r.name)}</b>${r.internal ? '<span class="tag">Test</span>' : ''}<br><small>${esc(r.company || 'No owner login yet')}</small></td>
-        <td>${esc(r.plan)}${r.flash_addon ? '<span class="tag">+ Deals</span>' : ''}<br><small>${r.internal ? 'not counted' : money(r.price).replace('.00','') + '/mo'}</small></td>
-        <td>${r.minutes == null ? '<small>Not connected</small>' : `${num(r.minutes)} / ${num(r.plan_minutes)}${r.overage_minutes ? ` <span class="pill r">+${num(r.overage_minutes)}</span>` : ''}<div class="mini"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${pct}%"></i></div>`}</td>
+        <td>${esc(r.plan)}${(r.addons||[]).map(a => `<span class="tag">+ ${esc(a)}</span>`).join('')}<br><small>${r.internal ? 'not counted' : money(r.price).replace('.00','') + '/mo'}</small></td>
+        <td>${r.minutes == null ? '<small>Not connected</small>' : !r.plan_minutes ? `${num(r.minutes)} <small>(no cap, ${num(r.orders)} orders x $${r.per_order})</small>` : `${num(r.minutes)} / ${num(r.plan_minutes)}${r.overage_minutes ? ` <span class="pill r">+${num(r.overage_minutes)}</span>` : ''}<div class="mini"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${pct}%"></i></div>`}</td>
         <td class="num">${num(r.calls)}</td><td class="num">${num(r.today_calls)}</td><td class="num">${num(r.orders)}</td><td class="num">${money(r.sales)}</td></tr>`; }).join('') + '</tbody></table></div>';
     document.querySelectorAll('tr[data-loc]').forEach(tr => { const go = () => { state.loc = tr.dataset.loc; store.set('rs_loc', state.loc); state.view = 'owner'; render(); };
       tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); });
@@ -1081,11 +1084,11 @@ const SERVER = API;
 async function customersView(msg){
   const v = document.getElementById('view');
   v.innerHTML = `<div class="bar"><div><h1>Customers</h1><p class="sub">Add restaurants and logins here. Changes work right away, with no server restart.</p></div>
-    <div class="controls"><button class="btn line small" id="endChats" type="button" title="Closes old order-text conversations so replies reach the Text Orders bot">End old text chats</button><button class="btn line small" id="syncAll" type="button">Import calls from Retell</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
+    <div class="controls admin-only"><button class="btn line small" id="endChats" type="button" title="Closes old order-text conversations so replies reach the Text Orders bot">End old text chats</button><button class="btn line small" id="syncAll" type="button">Import calls from Retell</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
     <div id="cmsg">${msg ? `<div class="msg ok" style="margin:0 0 16px">${esc(msg)}</div>` : ''}</div>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Restaurants</h2><button class="btn small" id="addRest" type="button">Add restaurant</button></div><div id="restForm"></div><div id="restList"><p class="loading">Loading…</p></div></section>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Logins</h2><button class="btn small" id="addAcc" type="button">Add login</button></div><div id="accForm"></div><div id="accList"><p class="loading">Loading…</p></div></section>
-    <section class="panel"><div class="hd"><h2>Delivery test (Uber Direct)</h2></div>
+    <section class="panel admin-only"><div class="hd"><h2>Delivery test (Uber Direct)</h2></div>
       <p class="sub" style="margin:0 0 12px">With Uber test keys in Render, no real driver is sent. Type a customer address like: 500 Central Ave SE, Albuquerque, NM 87102</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
         <div><label for="ut_loc">Restaurant</label><select id="ut_loc"></select></div>
@@ -1110,9 +1113,9 @@ async function customersView(msg){
   v.querySelector('#accList').innerHTML = d.accounts.length || d.admins.length ? `<div class="scroll"><table><thead><tr><th>Email</th><th>Type</th><th>Company / code</th><th>Restaurants</th><th></th></tr></thead><tbody>` +
     d.admins.map(e => `<tr><td>${esc(e)}</td><td><span class="pill g">Admin</span></td><td><small>Set in Render (ADMIN_EMAILS)</small></td><td><small>All</small></td><td></td></tr>`).join('') +
     d.accounts.map((a,i) => `<tr><td>${esc(a.email)}<br><small>${esc(a.name)}</small></td>
-      <td><span class="pill ${a.active ? (a.role==='partner'?'a':'g') : 'r'}">${a.active ? ({owner:'Owner',partner:'Partner',admin:'Admin'})[a.role] : 'Turned off'}</span></td>
+      <td><span class="pill ${a.active ? (a.role==='partner'?'a':'g') : 'r'}">${a.active ? ({owner:'Owner',partner:'Partner',admin:'Admin',staff:'Team'})[a.role] : 'Turned off'}</span></td>
       <td>${esc(a.role === 'partner' ? [a.code ? 'Code: ' + a.code : '', a.rate ? Math.round(a.rate*100) + '% monthly' : '$500 one-time'].filter(Boolean).join(' · ') : a.company)}</td>
-      <td>${a.role === 'owner' ? a.locations.map(l => esc(names[l] || l)).join(', ') : '<small>–</small>'}</td>
+      <td>${a.role === 'owner' || a.role === 'staff' ? (a.locations.length ? a.locations.map(l => esc(names[l] || l)).join(', ') : (a.role === 'staff' ? '<small>All</small>' : '')) : '<small>–</small>'}</td>
       <td><div class="rowacts"><button class="btn line small" data-edit-acc="${i}" type="button">Edit</button></div></td></tr>`).join('') +
     '</tbody></table></div>' : '<p class="empty">No logins yet.</p>';
 
@@ -1134,9 +1137,9 @@ async function customersView(msg){
         <div class="wide"><label for="rf_mgr">Manager mobile for urgent texts</label><input type="tel" id="rf_mgr" value="${esc((r.manager_phones||'').replace(/\+1(\d{3})(\d{3})(\d{4})/g,'($1) $2-$3'))}" placeholder="(505) 555-0101"><small>When the bot can't reach the manager by phone, or an order can't go into Square, it also texts this number (up to 3, separated by commas).</small></div>
         <div><label for="rf_smsfrom">Texting number (Retell number with SMS on)</label><input type="tel" id="rf_smsfrom" value="${esc(r.sms_from||'')}" placeholder="+15055551234"><small>Order texts, payment links and manager texts go out from this number. Leave empty to keep the current setup. Flash Deals use the marketing number set in Render.</small></div>
         <div><label for="rf_call">Number customers call to order</label><input type="tel" id="rf_call" value="${esc(r.call_number||'')}" placeholder="(505) 555-1234"><small>Shown in texts and deals.</small></div>
-        <div class="wide"><label for="rf_rkey">Retell workspace API key</label><input type="password" id="rf_rkey" autocomplete="off" placeholder="${r.has_retell_key ? 'Saved. Leave blank to keep it, or type clear to remove it.' : 'Only for a restaurant in its own Retell workspace'}"><small>Each outside restaurant has its own Retell workspace. Paste that workspace's API key here; it's stored encrypted. Leave empty for your own restaurants.</small></div>
+        <div class="wide admin-only"><label for="rf_rkey">Retell workspace API key</label><input type="password" id="rf_rkey" autocomplete="off" placeholder="${r.has_retell_key ? 'Saved. Leave blank to keep it, or type clear to remove it.' : 'Only for a restaurant in its own Retell workspace'}"><small>Each outside restaurant has its own Retell workspace. Paste that workspace's API key here; it's stored encrypted. Leave empty for your own restaurants.</small></div>
         <div class="wide"><label for="rf_smsagent">Retell SMS agent ID in that workspace</label><input type="text" id="rf_smsagent" value="${esc(r.retell_sms_agent||'')}" placeholder="agent_..."><small>The "Deals" text agent in the restaurant's workspace. Leave empty to use your main one.</small></div>
-        <div class="wide"><div class="checks"><label><input type="checkbox" id="rf_copy" ${r.copy_admin!==false?'checked':''}> Send me a hidden copy</label><label><input type="checkbox" id="rf_deals" ${r.flash_deals?'checked':''}> Flash Deals add-on ($49/mo)</label><label><input type="checkbox" id="rf_mkt" ${r.marketing?'checked':''}> Social posts add-on</label><label><input type="checkbox" id="rf_int" ${r.internal?'checked':''}> Test restaurant (don't count as revenue)</label></div></div>
+        <div class="wide"><div class="checks"><label><input type="checkbox" id="rf_copy" ${r.copy_admin!==false?'checked':''}> Send me a hidden copy</label><label><input type="checkbox" id="rf_mkt" ${r.marketing?'checked':''}> Social Autopilot add-on ($79/mo, free on Standard and Pro)</label><label><input type="checkbox" id="rf_boost" ${r.boost_addon?'checked':''}> Ad Boost add-on ($49/mo)</label><label><input type="checkbox" id="rf_deals" ${r.flash_deals?'checked':''}> Flash Deals add-on ($49/mo, free on Pro)</label><small style="flex-basis:100%">All three together bill as the Growth Bundle, $129/mo. Delivery is $0.99 per delivery (free on Pay per order).</small><label><input type="checkbox" id="rf_int" ${r.internal?'checked':''}> Test restaurant (don't count as revenue)</label></div></div>
       </div><div class="ferr"></div>
       <div class="facts"><button class="btn small" type="submit">Save restaurant</button><button class="btn line small" type="button" data-cancel>Cancel</button></div></form>`);
     if (isNew) { const n = box.querySelector('#rf_name'), k = box.querySelector('#rf_key'); n.addEventListener('input', () => { if (!k.dataset.touched) k.value = n.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40); }); k.addEventListener('input', () => k.dataset.touched = 1); }
@@ -1146,7 +1149,7 @@ async function customersView(msg){
       try {
         await api('/dash/admin/restaurant', { method:'POST', body: JSON.stringify({ key: box.querySelector('#rf_key').value.trim(), name: box.querySelector('#rf_name').value,
           plan: box.querySelector('#rf_plan').value, agent_id: box.querySelector('#rf_agent').value, square_location_id: box.querySelector('#rf_sq').value,
-          tz: box.querySelector('#rf_tz').value, minutes: box.querySelector('#rf_min').value, flash_deals: box.querySelector('#rf_deals').checked, marketing: box.querySelector('#rf_mkt').checked, internal: box.querySelector('#rf_int').checked,
+          tz: box.querySelector('#rf_tz').value, minutes: box.querySelector('#rf_min').value, flash_deals: box.querySelector('#rf_deals').checked, marketing: box.querySelector('#rf_mkt').checked, boost_addon: box.querySelector('#rf_boost').checked, internal: box.querySelector('#rf_int').checked,
           alert_emails: box.querySelector('#rf_em').value, manager_phones: box.querySelector('#rf_mgr').value, sms_from: box.querySelector('#rf_smsfrom').value, call_number: box.querySelector('#rf_call').value, retell_key: box.querySelector('#rf_rkey').value, retell_sms_agent: box.querySelector('#rf_smsagent').value, copy_admin: box.querySelector('#rf_copy').checked }) });
         me = await api('/dash/me'); customersView('Restaurant saved.');
       } catch(x) { b.disabled = false; err(box, x.message); }
@@ -1158,17 +1161,18 @@ async function customersView(msg){
     const box = show('#accForm', `<form class="form" novalidate><h3>${isNew ? 'Add a login' : 'Edit ' + esc(a.email)}</h3>
       <div class="fgrid">
         <div><label for="af_email">Email</label><input type="email" id="af_email" value="${esc(a.email||'')}" ${isNew?'':'readonly'}></div>
-        <div><label for="af_role">Type</label><select id="af_role"><option value="owner" ${a.role==='owner'?'selected':''}>Restaurant owner</option><option value="partner" ${a.role==='partner'?'selected':''}>Sales partner</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin (sees everything)</option></select></div>
+        <div><label for="af_role">Type</label><select id="af_role"><option value="owner" ${a.role==='owner'?'selected':''}>Restaurant owner</option>${me.staff ? '' : `<option value="staff" ${a.role==='staff'?'selected':''}>RestoServe team member</option><option value="partner" ${a.role==='partner'?'selected':''}>Sales partner</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin (sees everything)</option>`}</select></div>
         <div><label for="af_name">Person's name</label><input type="text" id="af_name" value="${esc(a.name||'')}"></div>
         <div data-for="owner"><label for="af_co">Company</label><input type="text" id="af_co" value="${esc(a.company||'')}" placeholder="Khansons LLC"><small>Locations with the same company count as one customer.</small></div>
         <div data-for="partner"><label for="af_code">Referral code</label><input type="text" id="af_code" value="${esc(a.code||'')}" placeholder="Sara"><small>What owners type in "Referred by". Also used in their link.</small></div>
         <div data-for="partner"><label for="af_rate">Commission</label><select id="af_rate"><option value="0" ${!a.rate?'selected':''}>$500 one-time per paying restaurant</option><option value="0.15" ${a.rate==0.15?'selected':''}>15% of the monthly plan, every month</option>${a.rate && a.rate!=0.15 ? `<option value="${a.rate}" selected>${Math.round(a.rate*100)}% of the monthly plan, every month</option>` : ''}</select></div>
-        <div class="wide" data-for="owner"><label>Restaurants they can see</label><div class="checks">${d.restaurants.map(r => `<label><input type="checkbox" value="${esc(r.key)}" class="af_loc" ${a.locations.includes(r.key)?'checked':''}> ${esc(r.name)}</label>`).join('')}</div></div>
+        <div class="wide" data-for="staff"><p class="note" style="margin:0">Team members can set up restaurants and owner logins, edit menus and posts, watch calls and work leads. They can't see billing, run paid ads, send deal texts, export data or store API keys. Leave every restaurant unticked to give access to all of them.</p></div>
+        <div class="wide" data-for="owner staff"><label>Restaurants they can see</label><div class="checks">${d.restaurants.map(r => `<label><input type="checkbox" value="${esc(r.key)}" class="af_loc" ${a.locations.includes(r.key)?'checked':''}> ${esc(r.name)}</label>`).join('')}</div></div>
         <div class="wide"><div class="checks"><label><input type="checkbox" id="af_active" ${a.active?'checked':''}> Login is on</label></div></div>
       </div><div class="ferr"></div>
       <div class="facts"><button class="btn small" type="submit">Save login</button><button class="btn line small" type="button" data-cancel>Cancel</button></div></form>`);
     const role = box.querySelector('#af_role');
-    const toggle = () => box.querySelectorAll('[data-for]').forEach(el => el.hidden = el.dataset.for !== role.value);
+    const toggle = () => box.querySelectorAll('[data-for]').forEach(el => el.hidden = !el.dataset.for.split(' ').includes(role.value));
     role.addEventListener('change', toggle); toggle();
     box.querySelector('[data-cancel]').addEventListener('click', () => box.innerHTML = '');
     box.querySelector('form').addEventListener('submit', async e => {
