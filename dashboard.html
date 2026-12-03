@@ -703,6 +703,7 @@ function growView(v, loc){
   loadGrow(loc);
 }
 /* ---------- Grow: Boost a post ---------- */
+const US_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
 async function loadBoost(loc){
   const box = document.getElementById('boostPanel'); if (!box) return;
   const L = '?loc=' + encodeURIComponent(loc.key);
@@ -730,7 +731,14 @@ async function loadBoost(loc){
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Days<input type="number" id="bDays" class="tin" min="1" max="${d.max_days}" value="7" style="max-width:90px"></label>
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Show to<select id="bArea" class="tin" style="max-width:190px"><option value="radius" ${loc.key.startsWith('restoserve') ? '' : 'selected'}>People near my address</option><option value="state" ${loc.key.startsWith('restoserve') ? 'selected' : ''}>A whole state</option><option value="country">All of the United States</option></select></label>
       <label id="bRadL" style="margin:0;display:flex;flex-direction:column;gap:4px">Within (miles)<input type="number" id="bRad" class="tin" min="1" max="25" value="5" style="max-width:90px"></label>
-      <label id="bStL" style="margin:0;display:flex;flex-direction:column;gap:4px">State(s), comma separated<input type="text" id="bState" class="tin" value="New Mexico" style="max-width:240px"></label></div>
+      </div>
+    <div id="bStL" style="margin-top:12px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>States</b><small id="bStCount"></small>
+        <button type="button" class="btn line small" data-pick="New Mexico">New Mexico</button>
+        <button type="button" class="btn line small" data-pick="New Mexico,Arizona">New Mexico + Arizona</button>
+        <button type="button" class="btn line small" data-pick="">Clear</button></div>
+      <div id="bStates" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin-top:8px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+        ${US_STATES.map(n => `<label style="margin:0;font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" value="${n}" ${n === 'New Mexico' ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
     <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="bOwners" ${loc.key.startsWith('restoserve') ? 'checked' : ''}> Restaurant owners and managers only</label></div>
     <p id="bTotal" style="margin-top:10px"></p>
     <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" id="bGo" type="button">Create boost (paused)</button></div>
@@ -738,16 +746,21 @@ async function loadBoost(loc){
     <div id="bMsg"></div>${list}`);
   const q = id => box.querySelector(id);
   const st = () => q('#bArea').value === 'state', us = () => q('#bArea').value === 'country';
+  const picked = () => [...box.querySelectorAll('#bStates input:checked')].map(c => c.value);
   const total = () => { const dl = +q('#bDaily').value || 0, dy = +q('#bDays').value || 0;
-    q('#bRadL').hidden = st() || us(); q('#bStL').hidden = !st();
-    q('#bTotal').innerHTML = `Most you'll spend: <b>${mm(dl * dy)}</b> (${mm(dl)} a day for ${num(dy)} days, ${us() ? 'anywhere in the United States' : st() ? 'anywhere in ' + esc(q('#bState').value) : 'within ' + num(+q('#bRad').value || 0) + ' miles'}${q('#bOwners').checked ? ', restaurant owners and managers only' : ''}).`; };
+    q('#bRadL').hidden = st() || us(); q('#bStL').hidden = !st(); q('#bStCount').textContent = picked().length + ' selected';
+    q('#bTotal').innerHTML = `Most you'll spend: <b>${mm(dl * dy)}</b> (${mm(dl)} a day for ${num(dy)} days, ${us() ? 'anywhere in the United States' : st() ? 'anywhere in ' + esc(picked().join(', ') || '(pick a state)') : 'within ' + num(+q('#bRad').value || 0) + ' miles'}${q('#bOwners').checked ? ', restaurant owners and managers only' : ''}).`; };
   q('#bOwners').addEventListener('change', () => total());
-  ['#bDaily', '#bDays', '#bRad', '#bState'].forEach(id => q(id).addEventListener('input', total)); q('#bArea').addEventListener('change', total); total();
+  ['#bDaily', '#bDays', '#bRad'].forEach(id => q(id).addEventListener('input', total));
+  box.querySelectorAll('#bStates input').forEach(c => c.addEventListener('change', total));
+  box.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { const want = b.dataset.pick.split(',').filter(Boolean);
+    box.querySelectorAll('#bStates input').forEach(c => c.checked = want.includes(c.value)); total(); })); q('#bArea').addEventListener('change', total); total();
   const msg = (t, ok) => { q('#bMsg').innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
   q('#bGo').addEventListener('click', async e => {
     const ref = (box.querySelector('input[name=bRef]:checked') || {}).value;
+    if (st() && !picked().length) { msg('Tick at least one state.'); return; }
     e.target.disabled = true; e.target.textContent = 'Creating…';
-    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: q('#bState').value, owners: q('#bOwners').checked }) });
+    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: picked().join(', '), owners: q('#bOwners').checked }) });
       await loadBoost(loc); const m = document.getElementById('bMsg'); if (m) m.innerHTML = `<div class="msg ok">${esc(r.message)}</div>`; }
     catch(x) { e.target.disabled = false; e.target.textContent = 'Create boost (paused)'; msg(x.message);
       if (/connect again/i.test(x.message)) q('#bMsg').insertAdjacentHTML('beforeend', `<p class="note"><a href="${esc(d.link)}" target="_blank" rel="noopener">Connect again</a>, then refresh.</p>`); }
@@ -898,6 +911,7 @@ async function loadGrow(loc){
         <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:500"><input type="color" id="apAccent" value="${esc((a.brand || {}).accent || '#F3A06C')}" style="width:44px;height:36px;border:0;padding:0;background:none"> Accent (lines and order number)</label>
       </div>
       <p class="note" style="margin-top:6px">Pick a dark background so white words stay easy to read. Applies to posts made after you save.</p>
+      ${a.ai_error ? `<div class="msg err" style="margin-top:12px">AI captions aren't working right now, so posts used simple captions. ${esc(a.ai_error)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn small" id="apSave" type="button">Save</button><button class="btn line small" id="apPlan" type="button">Plan this week now</button></div>
       <div id="apMsg"></div></div>
       <div class="plan">${d.plan.length ? d.plan.map(p => `<div class="pc" data-id="${esc(p.id)}">${p.video ? `<video src="${esc(p.video)}" poster="${esc(p.image)}" controls muted playsinline preload="none"></video>` : `<img src="${esc(p.image)}" alt="${esc(kindLbl(p.kind))} post image" loading="lazy">`}
