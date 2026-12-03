@@ -715,7 +715,7 @@ async function loadBoost(loc){
   const fmtD = s => s ? new Date(s).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : '';
   const pill = st => ({on:'<span class="pill g">Running</span>', paused:'<span class="pill a">Paused</span>', ended:'<span class="pill n">Ended</span>', failed:'<span class="pill r">Didn’t start</span>'})[st] || `<span class="pill n">${esc(st)}</span>`;
   const list = d.boosts.length ? `<h3 style="margin-top:18px;font-size:1rem">Your boosts</h3><ul class="list" style="margin-top:6px">${d.boosts.map(x => `<li style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
-      <span>${esc(x.label)}<br><small>${mm(x.daily)}/day · ${num(x.days)} days · ${num(x.radius)} mi · up to ${mm(x.daily * x.days)}${x.ends ? ' · ends ' + fmtD(x.ends) : ''}${x.error ? ' · ' + esc(x.error) : ''}</small></span>
+      <span>${esc(x.label)}<br><small>${mm(x.daily)}/day · ${num(x.days)} days · ${x.radius > 0 ? num(x.radius) + ' mi' : x.radius < 0 ? 'United States' : 'whole state'} · up to ${mm(x.daily * x.days)}${x.ends ? ' · ends ' + fmtD(x.ends) : ''}${x.error ? ' · ' + esc(x.error) : ''}</small></span>
       <span style="display:flex;gap:6px;align-items:center">${pill(x.status)}
         ${x.status === 'paused' ? `<button class="btn small" data-on="${esc(x.id)}" type="button">Turn on</button>` : ''}
         ${x.status === 'on' ? `<button class="btn line small" data-off="${esc(x.id)}" type="button">Pause</button>` : ''}
@@ -728,20 +728,26 @@ async function loadBoost(loc){
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Daily budget ($)<input type="number" id="bDaily" class="tin" min="1" max="${d.max_daily}" step="1" value="10" style="max-width:110px"></label>
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Days<input type="number" id="bDays" class="tin" min="1" max="${d.max_days}" value="7" style="max-width:90px"></label>
-      <label style="margin:0;display:flex;flex-direction:column;gap:4px">Within (miles)<input type="number" id="bRad" class="tin" min="1" max="25" value="5" style="max-width:90px"></label></div>
+      <label style="margin:0;display:flex;flex-direction:column;gap:4px">Show to<select id="bArea" class="tin" style="max-width:190px"><option value="radius" ${loc.key.startsWith('restoserve') ? '' : 'selected'}>People near my address</option><option value="state" ${loc.key.startsWith('restoserve') ? 'selected' : ''}>A whole state</option><option value="country">All of the United States</option></select></label>
+      <label id="bRadL" style="margin:0;display:flex;flex-direction:column;gap:4px">Within (miles)<input type="number" id="bRad" class="tin" min="1" max="25" value="5" style="max-width:90px"></label>
+      <label id="bStL" style="margin:0;display:flex;flex-direction:column;gap:4px">State(s), comma separated<input type="text" id="bState" class="tin" value="New Mexico" style="max-width:240px"></label></div>
+    <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="bOwners" ${loc.key.startsWith('restoserve') ? 'checked' : ''}> Restaurant owners and managers only</label></div>
     <p id="bTotal" style="margin-top:10px"></p>
     <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" id="bGo" type="button">Create boost (paused)</button></div>
     <p class="note" style="margin-top:6px">It's created <b>paused</b> so nothing is charged until you tap <b>Turn on</b>. It stops by itself on the end date. Charges go to the card on your Meta ad account.</p>
     <div id="bMsg"></div>${list}`);
   const q = id => box.querySelector(id);
+  const st = () => q('#bArea').value === 'state', us = () => q('#bArea').value === 'country';
   const total = () => { const dl = +q('#bDaily').value || 0, dy = +q('#bDays').value || 0;
-    q('#bTotal').innerHTML = `Most you'll spend: <b>${mm(dl * dy)}</b> (${mm(dl)} a day for ${num(dy)} days, within ${num(+q('#bRad').value || 0)} miles).`; };
-  ['#bDaily', '#bDays', '#bRad'].forEach(id => q(id).addEventListener('input', total)); total();
+    q('#bRadL').hidden = st() || us(); q('#bStL').hidden = !st();
+    q('#bTotal').innerHTML = `Most you'll spend: <b>${mm(dl * dy)}</b> (${mm(dl)} a day for ${num(dy)} days, ${us() ? 'anywhere in the United States' : st() ? 'anywhere in ' + esc(q('#bState').value) : 'within ' + num(+q('#bRad').value || 0) + ' miles'}${q('#bOwners').checked ? ', restaurant owners and managers only' : ''}).`; };
+  q('#bOwners').addEventListener('change', () => total());
+  ['#bDaily', '#bDays', '#bRad', '#bState'].forEach(id => q(id).addEventListener('input', total)); q('#bArea').addEventListener('change', total); total();
   const msg = (t, ok) => { q('#bMsg').innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
   q('#bGo').addEventListener('click', async e => {
     const ref = (box.querySelector('input[name=bRef]:checked') || {}).value;
     e.target.disabled = true; e.target.textContent = 'Creating…';
-    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value }) });
+    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: q('#bState').value, owners: q('#bOwners').checked }) });
       await loadBoost(loc); const m = document.getElementById('bMsg'); if (m) m.innerHTML = `<div class="msg ok">${esc(r.message)}</div>`; }
     catch(x) { e.target.disabled = false; e.target.textContent = 'Create boost (paused)'; msg(x.message);
       if (/connect again/i.test(x.message)) q('#bMsg').insertAdjacentHTML('beforeend', `<p class="note"><a href="${esc(d.link)}" target="_blank" rel="noopener">Connect again</a>, then refresh.</p>`); }
