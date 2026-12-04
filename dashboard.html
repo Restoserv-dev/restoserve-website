@@ -825,6 +825,35 @@ async function loadAds(loc, rng){
   if (d.state === 'error') { wrap(`<div class="msg err">Facebook said: ${esc(d.error)}</div><p class="note" style="margin-top:8px">If it mentions permission, <a href="${esc(d.link)}" target="_blank" rel="noopener">connect again</a> and tick your ad account.</p>
       <button class="btn line small" id="adEdit" type="button" style="margin-top:10px">Change ad account</button>`);
     box.querySelector('#adEdit').addEventListener('click', () => { wrap(settings(null)); wireSettings(); }); return; }
+  if (d.mode === 'leads') {
+    const F = d.funnel, m2 = x => x == null ? '–' : money(x).replace('.00','');
+    const rb = (k, t) => `<button type="button" data-r="${k}" aria-pressed="${rng === k}" ${k === 'since' && !d.cfg.started ? 'disabled title="Set the date your ads started"' : ''}>${t}</button>`;
+    const fd = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'});
+    wrap(`
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+      <div class="otabs" role="group" aria-label="Period" style="margin:0">${rb('7d','7 days')}${rb('30d','30 days')}${rb('since','Since ads started')}</div>
+      <small>${fd(d.since)} – ${fd(d.until)}${d.cfg.filter ? ` · campaigns with “${esc(d.cfg.filter)}”` : ''}</small></div>
+    <div class="tiles" style="margin-top:14px">
+      <div class="tile"><div class="k">Ad spend</div><div class="v">${m2(F.spend)}</div><div class="d">${num(d.ads.impressions)} views · ${num(d.ads.clicks)} clicks</div></div>
+      <div class="tile"><div class="k">Demo leads</div><div class="v">${num(F.leads)}</div><div class="d">${F.cost_per_lead ? `${m2(F.cost_per_lead)} per lead` : 'no leads yet'}</div></div>
+      <div class="tile"><div class="k">Trials started</div><div class="v">${num(F.trials)}</div><div class="d">${F.cost_per_trial ? `${m2(F.cost_per_trial)} per trial` : 'mark leads Trial in Leads'}</div></div>
+      <div class="tile"><div class="k">Paying restaurants</div><div class="v">${num(F.paying)}</div><div class="d">${F.cost_per_paying ? `${m2(F.cost_per_paying)} per restaurant` : 'mark leads Paying in Leads'}</div></div>
+    </div>
+    <p class="note" style="margin-top:10px">Leads come from your Book-a-demo ad. Update each lead's status in Leads (Trial, Paying) and these numbers follow.${F.other_leads ? ` ${num(F.other_leads)} more leads came from the website or other places in these days.` : ''}</p>
+    <h3 style="margin-top:18px;font-size:1rem">Leads from ads</h3>
+    ${d.recent.length ? `<table class="tbl" style="width:100%;margin-top:6px;border-collapse:collapse"><thead><tr><th style="text-align:left">Day</th><th style="text-align:left">Name</th><th style="text-align:left">Restaurant</th><th style="text-align:left">City</th><th style="text-align:left">Status</th></tr></thead>
+      <tbody>${d.recent.map(x => `<tr><td>${fd(x.date)}</td><td>${esc(x.name)}</td><td>${esc(x.restaurant)}</td><td>${esc(x.city)}</td><td>${esc(x.status)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="note">No leads from ads in these days yet.</p>'}
+    <details style="margin-top:18px"><summary>Day by day</summary>
+      <table class="tbl" style="width:100%;margin-top:8px;border-collapse:collapse"><thead><tr><th style="text-align:left">Day</th><th class="num">Ad spend</th><th class="num">Leads</th></tr></thead>
+      <tbody>${d.daily.slice().reverse().map(x => `<tr><td>${fd(x.date)}</td><td class="num">${m2(x.spend)}</td><td class="num">${num(x.leads)}</td></tr>`).join('')}</tbody></table></details>
+    ${d.campaigns.length ? `<details style="margin-top:10px"><summary>Campaigns</summary><ul class="list" style="margin-top:6px">${d.campaigns.map(c => `<li style="display:flex;justify-content:space-between;gap:8px"><span>${esc(c.name)}</span><span>${m2(c.spend)} · ${num(c.leads || 0)} leads · ${num(c.clicks)} clicks</span></li>`).join('')}</ul></details>` : '<p class="note" style="margin-top:10px">No ad spend found for these days yet.</p>'}
+    <p style="margin-top:14px"><small>Ad account: ${esc(d.cfg.account_name || d.cfg.account_id)}<span class="staff-hide"> · <a href="#" id="adEdit">Change</a></span></small></p>`);
+    box.querySelector('.hd .hint').textContent = 'Ad spend vs. leads and new restaurants';
+    box.querySelectorAll('[data-r]').forEach(x => x.addEventListener('click', () => { try { localStorage.setItem('rs_adsr', x.dataset.r); } catch(e) {} loadAds(loc, x.dataset.r); }));
+    box.querySelector('#adEdit').addEventListener('click', ev => { ev.preventDefault(); wrap(settings(null)); wireSettings(); });
+    return;
+  }
   const S = d.summary, n = d.now, b = d.before, mm = x => money(x).replace('.00','');
   const okB = d.before_ok !== false, okN = d.new_ok !== false;
   const recFrom = d.records_from ? new Date(d.records_from + 'T12:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) : '';
