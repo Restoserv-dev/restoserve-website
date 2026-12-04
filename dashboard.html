@@ -1035,7 +1035,8 @@ async function loadGrow(loc){
           <label class="btn line small" for="scKit" style="margin:0;cursor:pointer">Import a post kit</label><input id="scKit" type="file" accept=".json,application/json" hidden></div>
         <p class="note" style="margin-top:6px">A post kit is a .json file from RestoServe with several posts, images and times already set.</p>
         <div id="scMsg"></div></div>
-      <div class="plan">${d.plan.length ? d.plan.map(p => `<div class="pc" data-id="${esc(p.id)}">${p.video ? `<video src="${esc(p.video)}" poster="${esc(p.image)}" controls muted playsinline preload="none"></video>` : `<img src="${esc(p.image)}" alt="${esc(kindLbl(p.kind))} post image" loading="lazy">`}
+      ${(() => { const n = d.plan.filter(p => ['skipped','missed'].includes(p.status)).length; return n ? `<p class="note" style="margin:14px 22px 0"><a href="#" id="showSkipped">${state.showSkipped ? 'Hide' : 'Show'} ${n} skipped post${n > 1 ? 's' : ''}</a></p>` : ''; })()}
+      <div class="plan">${d.plan.filter(p => state.showSkipped || !['skipped','missed'].includes(p.status)).length ? d.plan.filter(p => state.showSkipped || !['skipped','missed'].includes(p.status)).map(p => `<div class="pc" data-id="${esc(p.id)}">${p.video ? `<video src="${esc(p.video)}" poster="${esc(p.image)}" controls muted playsinline preload="none"></video>` : `<img src="${esc(p.image)}" alt="${esc(kindLbl(p.kind))} post image" loading="lazy">`}
         <div class="b"><div class="w"><span>${esc(p.when)}</span>${stPill(p.status)}</div><small>${esc(kindLbl(p.kind))}${p.video ? ' · Reel' : ''}${p.error ? ' · ' + esc(p.error) : ''}</small>
         <label>Facebook</label><textarea data-f="facebook" ${['posted','partly posted'].includes(p.status) ? 'disabled' : ''}>${esc(p.facebook)}</textarea>
         ${a.ig ? `<label>Instagram</label><textarea data-f="instagram" ${['posted','partly posted'].includes(p.status) ? 'disabled' : ''}>${esc(p.instagram)}</textarea>` : ''}
@@ -1088,6 +1089,8 @@ async function loadGrow(loc){
     try { await save(); const r = await api('/dash/grow/plan' + L, { method:'POST', body: '{}' }); await loadGrow(loc); setTimeout(() => alertMsg(r.message, true), 50); }
     catch(x) { e.target.disabled = false; e.target.textContent = 'Plan this week now'; alertMsg(x.message); }
   });
+  const shs = box.querySelector('#showSkipped');
+  if (shs) shs.addEventListener('click', e => { e.preventDefault(); state.showSkipped = !state.showSkipped; loadGrow(loc); });
   const scMsg = (t, ok) => { const m = box.querySelector('#scMsg'); if (m) m.innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
   const scGo = box.querySelector('#scGo');
   if (scGo) scGo.addEventListener('click', async () => {
