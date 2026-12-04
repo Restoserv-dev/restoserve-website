@@ -797,11 +797,18 @@ async function loadBoost(loc){
         ${x.status === 'paused' ? `<button class="btn small" data-on="${esc(x.id)}" type="button">Turn on</button>` : ''}
         ${x.status === 'on' ? `<button class="btn line small" data-off="${esc(x.id)}" type="button">Pause</button>` : ''}
         ${x.link ? `<a class="btn line small" href="${esc(x.link)}" target="_blank" rel="noopener">View in Ads Manager</a>` : ''}</span></li>`).join('')}</ul>` : '';
-  if (!d.posts.length) return wrap('<p class="empty">Post something on Facebook from RestoServe first (Social posts or Autopilot), then you can boost it here.</p>' + list);
-  wrap(`<p style="margin-bottom:10px">Pick a post you already published. We'll show it to people near your restaurant, from your ad account (${esc(d.account)}).</p>
-    <div class="plan" id="bPosts" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${d.posts.map((p, i) => `<label class="pc" style="cursor:pointer;display:block">
+  const rs = loc.key.startsWith('restoserve');
+  const posts = rs ? d.posts : d.posts.filter(p => !p.scheduled);
+  if (!posts.length && !rs) return wrap('<p class="empty">Post something on Facebook from RestoServe first (Social posts or Autopilot), then you can boost it here.</p>' + list);
+  wrap(`<p style="margin-bottom:10px">${rs ? 'Pick a post (already posted or scheduled), or upload a new picture.' : 'Pick a post you already published.'} We'll show it to people from your ad account (${esc(d.account)}).</p>
+    <div class="plan" id="bPosts" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${posts.map((p, i) => `<label class="pc" style="cursor:pointer;display:block">
       <input type="radio" name="bRef" value="${esc(p.ref)}" ${i === 0 ? 'checked' : ''} style="margin:8px"><img src="${esc(p.image)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover">
-      <div class="b"><small>${fmtD(p.at)}</small><br><small>${esc(p.caption.slice(0, 70))}${p.caption.length > 70 ? '…' : ''}</small></div></label>`).join('')}</div>
+      <div class="b"><small>${p.scheduled ? '<b>Scheduled</b> ' : ''}${fmtD(p.at)}</small><br><small>${esc(p.caption.slice(0, 70))}${p.caption.length > 70 ? '…' : ''}</small></div></label>`).join('')}
+      ${rs ? `<label class="pc" style="cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:200px;text-align:center;padding:12px">
+        <input type="radio" name="bRef" value="upload" ${posts.length ? '' : 'checked'} style="margin:8px"><b>Upload a new picture</b><small style="margin-top:6px">Runs as an ad only. It won't post on your Page.</small></label>` : ''}</div>
+    ${rs ? `<div id="bUp" hidden style="margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px">
+      <label for="bFile" style="margin-top:0">Picture</label><input id="bFile" type="file" accept="image/*" class="tin">
+      <label for="bCap">Ad words</label><textarea id="bCap" rows="4" placeholder="What the ad says above the picture"></textarea></div>` : ''}
     ${loc.key.startsWith('restoserve') ? `<div style="margin-top:14px"><b>What should the ad do?</b>
       <div class="checks" style="margin-top:6px;flex-direction:column;align-items:flex-start;gap:6px">
         <label><input type="radio" name="bGoal" value="leads" checked> <b>Book a demo</b>: a button opens a short form inside Facebook/Instagram (name, phone, email, restaurant). Each request is emailed to you and saved in Leads.${d.calendly ? '' : ' <small>(Add CALENDLY_URL in Render so they can pick a meeting time right after.)</small>'}</label>
@@ -830,6 +837,10 @@ async function loadBoost(loc){
   const total = () => { const dl = +q('#bDaily').value || 0, dy = +q('#bDays').value || 0;
     q('#bRadL').hidden = st() || us(); q('#bStL').hidden = !st(); q('#bStCount').textContent = picked().length + ' selected';
     q('#bTotal').innerHTML = `Most you'll spend: <b>${mm(dl * dy)}</b> (${mm(dl)} a day for ${num(dy)} days, ${us() ? 'anywhere in the United States' : st() ? 'anywhere in ' + esc(picked().join(', ') || '(pick a state)') : 'within ' + num(+q('#bRad').value || 0) + ' miles'}${q('#bOwners').checked ? ', restaurant owners and managers only' : ''}).`; };
+  const upShow = () => { const u = q('#bUp'); if (u) u.hidden = (box.querySelector('input[name=bRef]:checked') || {}).value !== 'upload';
+    const sel = (box.querySelector('input[name=bRef]:checked') || {}).value || ''; const pg = box.querySelector('input[name=bGoal][value=post]');
+    if (pg) { const adOnly = sel === 'upload' || sel.startsWith('s:'); pg.disabled = adOnly; if (adOnly) box.querySelector('input[name=bGoal][value=leads]').checked = true; } };
+  box.querySelectorAll('input[name=bRef]').forEach(r => r.addEventListener('change', upShow)); upShow();
   q('#bOwners').addEventListener('change', () => total());
   ['#bDaily', '#bDays', '#bRad'].forEach(id => q(id).addEventListener('input', total));
   box.querySelectorAll('#bStates input').forEach(c => c.addEventListener('change', total));
@@ -839,8 +850,12 @@ async function loadBoost(loc){
   q('#bGo').addEventListener('click', async e => {
     const ref = (box.querySelector('input[name=bRef]:checked') || {}).value;
     if (st() && !picked().length) { msg('Tick at least one state.'); return; }
+    let up = {};
+    if (ref === 'upload') { const f = q('#bFile').files[0]; if (!f) { msg('Pick a picture to upload.'); return; }
+      if (!q('#bCap').value.trim()) { msg('Write the ad words.'); return; } }
     e.target.disabled = true; e.target.textContent = 'Creating…';
-    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: picked().join(', '), owners: q('#bOwners').checked,
+    if (ref === 'upload') { try { up = { image: await toJpeg(q('#bFile').files[0], 1350), caption: q('#bCap').value }; } catch(x) { e.target.disabled = false; e.target.textContent = 'Create boost (paused)'; msg(x.message); return; } }
+    try { const r = await api('/dash/grow/boost' + L, { method:'POST', body: JSON.stringify({ ...up, ref, daily: q('#bDaily').value, days: q('#bDays').value, radius: q('#bRad').value, area: q('#bArea').value, state: picked().join(', '), owners: q('#bOwners').checked,
         goal: (box.querySelector('input[name=bGoal]:checked') || {}).value || 'post' }) });
       await loadBoost(loc); const m = document.getElementById('bMsg'); if (m) m.innerHTML = `<div class="msg ok">${esc(r.message)}</div>`; }
     catch(x) { e.target.disabled = false; e.target.textContent = 'Create boost (paused)'; msg(x.message);
