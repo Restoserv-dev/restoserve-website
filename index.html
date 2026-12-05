@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RestoServe AI: One Stop. Everything Handled. | AI for Restaurants</title>
-<meta name="description" content="RestoServe AI is one stop for restaurants: AI answers every call and text, takes pickup and delivery orders, books tables, runs your social media and builds your website. Built by a restaurant owner. Plans from $199 a month, 14-day free trial.">
+<meta name="description" content="RestoServe AI is one stop for restaurants: AI answers every call and text, takes pickup and delivery orders, books tables, runs your social media and builds your website. Plans from $199 a month, 14-day free trial.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
@@ -427,6 +427,87 @@
     .float-call{padding:0;width:50px;justify-content:center}
     .cta{padding:90px 0}
   }
+
+  /* ===== Premium layer (Dec 2026) ===== */
+  :root{--lift:0 30px 70px -30px rgba(20,30,44,.38);--soft:0 1px 2px rgba(20,30,44,.06),0 12px 32px -14px rgba(20,30,44,.18);--r-card:18px;--r-photo:18px}
+  .display{letter-spacing:-.02em}
+  .grad{background:linear-gradient(92deg,#F7B489 0%,#F3A06C 40%,#E8551E 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:#FCE9DE;border-radius:999px;padding:7px 14px;margin-bottom:20px}
+  .pill.dark{background:rgba(243,160,108,.14);color:var(--saffron);border:1px solid rgba(243,160,108,.3)}
+  .btn{box-shadow:0 10px 24px -10px rgba(194,73,15,.7);background:linear-gradient(180deg,#D2561A,#C2490F);transition:background .2s,border-color .2s,color .2s,transform .2s}
+  .btn:hover{background:var(--accent-dark);transform:translateY(-1px)}
+  .btn.outline,.btn.ghost{box-shadow:none;background:transparent}
+  .btn.outline:hover{background:var(--ink)}
+  header{background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(14px)}
+  .logo{gap:10px;font-size:1.2rem;letter-spacing:-.01em}
+  .logo-mark{width:36px;height:36px;flex:none}
+  .logo em{font-style:normal;color:var(--accent)}
+  .topbar{background:#121B26}
+  .hero{background:#121B26;padding-top:96px}
+  .hero::before{right:-10%;top:-40%;width:70%;background:radial-gradient(closest-side,rgba(232,85,30,.28),transparent)}
+  .hero::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px;-webkit-mask:radial-gradient(ellipse 80% 70% at 30% 30%,#000 30%,transparent 75%);mask:radial-gradient(ellipse 80% 70% at 30% 30%,#000 30%,transparent 75%)}
+  .hero .container{position:relative;z-index:1}
+  .hero h1{font-size:clamp(2.9rem,6vw,5rem)}
+  .hero-pill{display:inline-flex;align-items:center;gap:10px;font-size:.92rem !important;font-weight:600;color:#E9ECF1 !important;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);border-radius:999px;padding:7px 16px 7px 12px;margin-bottom:26px}
+  .hero-trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:.95rem;color:#C9D0DA}
+  .hero-trust li{position:relative;padding-left:24px}
+  .hero-trust li::before{content:"";position:absolute;left:2px;top:7px;width:11px;height:6px;border-left:2.5px solid #3DCB84;border-bottom:2.5px solid #3DCB84;transform:rotate(-45deg)}
+  .hero-photo{border-radius:22px;box-shadow:0 50px 100px -30px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.08)}
+  .call-card{border-radius:16px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+  .stats{border-top:1px solid rgba(255,255,255,.08)}
+  .stat + .stat{border-left:1px solid rgba(255,255,255,.08)}
+  .deliv{background:linear-gradient(180deg,#121B26 0%,#1E2A38 100%);color:#C9D0DA;position:relative;overflow:hidden;border-top:1px solid rgba(255,255,255,.06)}
+  .deliv::before{content:"";position:absolute;left:-15%;bottom:-40%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(232,85,30,.22),transparent)}
+  .deliv .container{position:relative}
+  .deliv h2{color:#fff}
+  .deliv .pill{background:var(--accent);color:#fff}
+  .deliv .lead{color:#C9D0DA}
+  .deliv-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:72px;align-items:center}
+  .dv-steps{counter-reset:d;display:grid;gap:16px}
+  .dv-steps li{counter-increment:d;display:grid;grid-template-columns:40px 1fr;column-gap:16px}
+  .dv-steps li::before{content:counter(d);grid-row:span 2;width:36px;height:36px;border-radius:50%;background:rgba(243,160,108,.15);border:1px solid rgba(243,160,108,.45);color:var(--saffron);display:grid;place-items:center;font-weight:700}
+  .dv-steps b{color:#fff;font-size:1.08rem;line-height:1.4}
+  .dv-steps span{font-size:.98rem}
+  .dv-cards{display:grid;gap:18px}
+  .dv-zero{display:flex;align-items:center;gap:22px;background:linear-gradient(135deg,#E8551E,#B8430D);color:#fff;border-radius:22px;padding:30px 32px;box-shadow:0 30px 70px -25px rgba(232,85,30,.6)}
+  .dv-zero > b{font-family:var(--display);font-weight:400;font-size:clamp(4rem,8vw,6rem);line-height:.9}
+  .dv-zero strong{display:block;font-size:1.3rem;margin-bottom:4px}
+  .dv-zero span{color:#FCE3D4;font-size:1rem;line-height:1.45}
+  .dv-table{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:10px 24px}
+  .dv-row{display:grid;grid-template-columns:.85fr 1fr 1fr;gap:12px;padding:15px 0;border-top:1px solid rgba(255,255,255,.08);font-size:.98rem}
+  .dv-row:first-child{border-top:0}
+  .dv-row > span:first-child{color:#fff;font-weight:600}
+  .dv-row > span:nth-child(3){color:#fff}
+  .dv-row .hl{color:var(--saffron) !important;font-weight:700}
+  .dv-head{font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8D9AAC}
+  .dv-head span:nth-child(3){color:var(--saffron) !important}
+  .plan{box-shadow:var(--soft);border-color:#EBEDF0;transition:transform .25s,box-shadow .25s}
+  .plan:not(.hot):hover{transform:translateY(-4px);box-shadow:var(--lift)}
+  .plan.hot{background:linear-gradient(170deg,#24344A,#17212D)}
+  .feat-list{gap:14px;border-top:0}
+  .feat-list li{background:#fff;border:1px solid #EBEDF0;border-radius:16px;padding:22px 22px 22px 62px;box-shadow:var(--soft);transition:transform .25s,box-shadow .25s}
+  .feat-list li:hover{transform:translateY(-3px);box-shadow:var(--lift)}
+  .feat-list li::before{left:22px;top:24px;width:26px;height:26px;border:0;border-radius:8px;transform:none;background:#FCE9DE url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C2490F' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") center/14px no-repeat}
+  .svc{background:#fff;border-radius:var(--r-card);padding:14px 14px 22px;box-shadow:var(--soft)}
+  .svc .ph{border-radius:12px}
+  .svc h3,.svc p{padding:0 8px}
+  .proof .display{margin-bottom:40px}
+  .proof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:900px}
+  .proof-stats div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:26px 24px}
+  .proof-stats b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(2.6rem,5vw,3.6rem);line-height:1;color:var(--saffron);margin-bottom:8px}
+  .proof-stats span{color:#E9ECF1}
+  .proof-note{margin-top:22px;color:#A7B1BF;font-size:.95rem}
+  .offer{border-radius:var(--r-card)}
+  @media (max-width:900px){
+    .deliv-grid{grid-template-columns:1fr;gap:44px}
+    .proof-stats{grid-template-columns:1fr}
+    .dv-zero{padding:24px;gap:16px}
+    .dv-table{padding:6px 16px}
+    .dv-row{font-size:.9rem;gap:8px}
+    .feat-list li{padding:18px 18px 18px 56px}
+    .feat-list li::before{left:18px;top:20px}
+  }
+  @media (max-width:560px){.dv-zero{flex-direction:column;align-items:flex-start;gap:10px}}
 </style>
 </head>
 <body>
@@ -438,9 +519,10 @@
 <!-- Header -->
 <header>
   <div class="container nav-wrap">
-    <a href="#" class="logo"><img class="logo-img" src="LOGO-1.png" data-remote="https://ivory-beaver-564637.hostingersite.com/wp-content/uploads/2023/06/LOGO-1.png" data-text="RestoServe AI" alt="RestoServe AI"></a>
+    <a href="#" class="logo" aria-label="RestoServe AI home"><svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#C2490F"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="17" x2="12" y2="23"/><line x1="16.5" y1="13" x2="16.5" y2="27"/><line x1="21" y1="10" x2="21" y2="30"/><line x1="25.5" y1="14" x2="25.5" y2="26"/><line x1="30" y1="17.5" x2="30" y2="22.5"/></g></svg><span>RestoServe<em> AI</em></span></a>
     <nav id="nav" aria-label="Main">
       <ul>
+        <li><a href="#delivery">Delivery</a></li>
         <li><a href="#how">How it works</a></li>
         <li>
           <a href="#integration">Works with <span class="caret"></span></a>
@@ -477,13 +559,14 @@
   <div class="container">
     <div class="hero-grid">
       <div>
-        <p class="kicker">RestoServe AI, your one-stop restaurant service</p>
-        <h1>One stop. Everything handled.</h1>
+        <p class="kicker hero-pill"><span class="live-dot"></span>AI for restaurants · Live in 48 hours</p>
+        <h1>One stop.<br><span class="grad">Everything handled.</span></h1>
         <p class="intro">Calls, texts, orders, delivery, reservations, marketing and your website, all in one place. RestoServe AI answers every call and text, takes pickup and delivery orders, books tables, sends orders straight to your kitchen and keeps your social media posting, even during the Friday rush. No 15–30% to the delivery apps.</p>
         <div class="hero-ctas">
           <button class="btn" data-demo type="button">Book a demo</button>
           <a class="demo-chip" href="tel:+15055887605"><i><svg aria-hidden="true"><use href="#i-phone"/></svg></i><span><small>Try the demo line</small><b>(505) 588-7605</b></span></a>
         </div>
+        <ul class="hero-trust"><li>14-day free trial</li><li>No card needed</li><li>0% delivery commission</li></ul>
       </div>
       <div class="hero-visual">
         <div class="ph hero-photo"><img data-stock src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=1100&q=80" alt="Chef at work in a restaurant kitchen"></div>
@@ -512,6 +595,34 @@
       <div class="stat"><div class="num" data-count="700" data-suffix="+">700+</div><div class="label">Menu items it knows</div></div>
       <div class="stat"><div class="num">24/7</div><div class="label">Every call answered</div></div>
       <div class="stat"><div class="num" data-count="48" data-suffix=" hrs">48 hrs</div><div class="label">From menu to live</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Delivery: our #1 feature -->
+<section id="delivery" class="sec deliv">
+  <div class="container deliv-grid">
+    <div>
+      <p class="pill">Our #1 feature</p>
+      <h2 class="display">Your own delivery.<br><span class="grad">Zero app commission.</span></h2>
+      <p class="lead" style="margin-bottom:30px">Move your regulars off the delivery apps. Customers call or text your restaurant, pay up front by text link, and a local driver brings the food with live tracking. You keep your prices, your customers and your profit.</p>
+      <ol class="dv-steps">
+        <li><b>Customer calls or texts</b><span>Your AI takes the delivery order, address and all.</span></li>
+        <li><b>They pay up front</b><span>A secure payment link by text. No card numbers on the phone.</span></li>
+        <li><b>A driver is booked</b><span>Automatically, the moment the order is paid.</span></li>
+        <li><b>Tracked to the door</b><span>Your customer gets live tracking by text.</span></li>
+      </ol>
+      <div class="hero-ctas" style="margin-top:34px"><button class="btn" data-demo type="button">See delivery in a demo</button></div>
+    </div>
+    <div class="dv-cards">
+      <div class="dv-zero"><b>0%</b><div><strong>commission on delivery</strong><span>Just a small flat fee per delivery, and your customer can pay the driver fee.</span></div></div>
+      <div class="dv-table" role="table" aria-label="Delivery apps compared with RestoServe">
+        <div class="dv-row dv-head"><span></span><span>Delivery apps</span><span>RestoServe</span></div>
+        <div class="dv-row"><span>You pay</span><span>15–30% of every order</span><span class="hl">A small flat fee</span></div>
+        <div class="dv-row"><span>Menu prices</span><span>Often marked up</span><span>Your own prices</span></div>
+        <div class="dv-row"><span>Customer data</span><span>The app keeps it</span><span>You keep it</span></div>
+        <div class="dv-row"><span>On a $60 order</span><span>$9–18 to the app</span><span class="hl">$0 to an app</span></div>
+      </div>
     </div>
   </div>
 </section>
@@ -684,23 +795,6 @@
   </div>
 </section>
 
-<!-- Delivery -->
-<section id="delivery" class="sec on-pine">
-  <div class="container feat-grid">
-    <div class="feat-side">
-      <span class="tag soon" style="margin:0 0 14px">New</span>
-      <h2 class="display">Delivery, without the 30%</h2>
-      <p>Move your regulars off the delivery apps. Customers call or text your restaurant, pay up front by text link, and a delivery driver brings the food, with live tracking.</p>
-    </div>
-    <ul class="feat-list">
-      <li><h3>You pay a delivery fee, not a percentage</h3><p>The apps take 15–30% of every order. On a $60 order that’s $9–18, gone.</p></li>
-      <li><h3>Your own menu prices</h3><p>No marked-up app menu. Customers pay what they pay in your dining room.</p></li>
-      <li><h3>You keep your customers</h3><p>Their name and number stay with you, for Flash Deals and repeat orders.</p></li>
-      <li><h3>Live tracking for every order</h3><p>Customers get texts with a tracking link from pickup to their door.</p></li>
-    </ul>
-  </div>
-</section>
-
 <!-- Integration -->
 <section id="integration" class="sec on-sage">
   <div class="container pos-split">
@@ -724,8 +818,8 @@
 <section class="sec platform">
   <div class="container platform-grid">
     <div>
-      <h2 class="display wide">The AI phone answering platform built by a restaurant owner</h2>
-      <p class="founder">Made by a restaurant owner with 9 years in data engineering and analytics, who was paying for an answering service and still missing orders during the rush.</p>
+      <h2 class="display wide">Your AI front desk, on every call</h2>
+      <p class="founder">Answering services and extra phone staff can cost restaurants thousands a month, and calls still go unanswered in the rush.</p>
       <h3 class="sub">RestoServe takes phone orders for pickup and sends them to your kitchen, so your staff can focus on cooking and serving guests instead of running to the phone.</h3>
       <div class="feature-line">
         <svg viewBox="0 0 24 24" fill="none" stroke="#C2490F" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
@@ -737,8 +831,8 @@
     <div class="platform-right">
       <div class="dark-panel">
         <div class="bg-photo"><img data-stock loading="lazy" src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1100&q=80" alt=""></div>
-        <div class="big">$2,500</div>
-        <p>a month is what we paid for call answering at our own restaurant. Now every call gets answered, every order prints, and owners stop losing orders to a busy line.</p>
+        <div class="big">24/7</div>
+        <p>Every call answered, every order printed in the kitchen, and no one leaves a table to grab the phone.</p>
       </div>
       <img class="pic" style="margin-bottom:34px" src="173c8568-4c4b-495b-b52e-dc1d7c7d77c0-1024x344.png" data-remote="https://ivory-beaver-564637.hostingersite.com/wp-content/uploads/2026/11/173c8568-4c4b-495b-b52e-dc1d7c7d77c0-1024x344.png" alt="The AI knows your menu, hours and specials" loading="lazy">
       <h2>RestoServe knows your menu inside and out, answers questions about dishes, hours and specials, and sends complaints, refunds and catering to your manager.</h2>
@@ -812,7 +906,7 @@
       <div><b>More locations</b>Restaurants with 3 or more locations get a discount on each extra location.</div>
     </div>
     <div class="offer">
-      <div><b>Founding offer: free setup for our first 10 restaurants</b><br><span style="font-size:.92rem">Book a 20-minute demo and we'll show you the right plan and price for your restaurant.</span></div>
+      <div><b>Start with a 14-day free trial</b><br><span style="font-size:.92rem">No card needed. Book a 20-minute demo and we'll show you the right plan and price for your restaurant.</span></div>
       <button class="btn" data-demo type="button">Book a demo</button>
     </div>
   </div>
@@ -874,15 +968,18 @@
   </div>
 </section>
 
-<!-- Founder story -->
-<section class="sec story">
+<!-- Proof -->
+<section class="sec story proof">
   <div class="bg-photo"><img data-stock loading="lazy" src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1800&q=80" alt=""></div>
   <div class="container">
-    <p class="kicker" style="color:var(--saffron)">Why we built it: from our kitchen to yours</p>
-    <blockquote>“During the dinner rush, nobody has time to answer the phone. We were paying $2,500 a month for an answering service and still missing orders. So I built RestoServe AI. Now it answers our phones every day, and every order prints in the kitchen.”</blockquote>
-    <div class="who">
-      <div><b>Founder, RestoServe AI</b><small>Restaurant owner, Albuquerque, New Mexico</small></div>
+    <p class="pill dark">Proven in real kitchens</p>
+    <h2 class="display wide" style="color:#fff">Live today in Albuquerque restaurants</h2>
+    <div class="proof-stats">
+      <div><b>861</b><span>calls answered</span></div>
+      <div><b>108</b><span>phone orders sent to the kitchen</span></div>
+      <div><b>3</b><span>restaurants running it every day</span></div>
     </div>
+    <p class="proof-note">Royal Hyderabad West, Royal Hyderabad East and Deccan Cafe, November 1–24, 2026.</p>
   </div>
 </section>
 
@@ -1071,7 +1168,7 @@
 <!-- Booking card: pick a day for a quick call -->
 <div class="book-card" id="bookCard" role="dialog" aria-label="Book a call with RestoServe AI">
   <button class="bc-x" type="button" aria-label="Close">&times;</button>
-  <div class="bc-who"><i><svg aria-hidden="true"><use href="#i-phone"/></svg></i><span><b>Talk to a restaurant owner</b><small>RestoServe AI · Albuquerque</small></span></div>
+  <div class="bc-who"><i><svg aria-hidden="true"><use href="#i-phone"/></svg></i><span><b>Talk to our team</b><small>RestoServe AI · Albuquerque</small></span></div>
   <p>See how many calls and orders you could be missing. Pick a day for a free 15-minute call.</p>
   <div class="bc-days" id="bcDays"></div>
   <button class="bc-go" type="button" id="bcGo">Book my call</button>
@@ -1192,6 +1289,8 @@
   function openModal(m){ m.classList.add('open'); const f = m.querySelector('[role=tabpanel]:not([hidden]) input:not(.hp), form input:not(.hp)'); if (f) setTimeout(() => f.focus(), 50); }
   function closeAll(){ Object.values(modals).forEach(m => m.classList.remove('open')); }
   document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); closeAll(); openModal(modals.demo); }));
+  // restoserve.ai/#demo (links in social posts) opens the Book a demo form right away
+  if (/^#(demo|book)$/.test(location.hash)) setTimeout(() => openModal(modals.demo), 300);
   const tabs = { owner: [document.getElementById('tabOwner'), document.getElementById('paneOwner')], partner: [document.getElementById('tabPartner'), document.getElementById('panePartner')] };
   function showTab(which){ Object.entries(tabs).forEach(([k, [t, p]]) => { const on = k === which; t.setAttribute('aria-selected', on); p.hidden = !on; }); }
   tabs.owner[0].addEventListener('click', () => showTab('owner'));
