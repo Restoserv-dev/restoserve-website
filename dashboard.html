@@ -811,7 +811,7 @@ async function loadBoost(loc){
       <label for="bCap">Ad words</label><textarea id="bCap" rows="4" placeholder="What the ad says above the picture"></textarea></div>` : ''}
     ${loc.key.startsWith('restoserve') ? `<div style="margin-top:14px"><b>What should the ad do?</b>
       <div class="checks" style="margin-top:6px;flex-direction:column;align-items:flex-start;gap:6px">
-        <label><input type="radio" name="bGoal" value="leads" checked> <b>Book a demo</b>: a button opens a short form inside Facebook/Instagram (name, phone, email, restaurant). Each request is emailed to you and saved in Leads.${d.calendly ? '' : ' <small>(Add CALENDLY_URL in Render so they can pick a meeting time right after.)</small>'}</label>
+        <label><input type="radio" name="bGoal" value="leads" checked> <b>Book a demo</b>: a button opens a short form inside Facebook/Instagram (name, phone, email, restaurant). Each request is emailed to you and saved in Leads.${d.calendly ? '' : ' <small>(Add a meeting-calendar link in the server settings so they can pick a meeting time right after.)</small>'}</label>
         <label><input type="radio" name="bGoal" value="post"> Show the post to more people (likes, comments, shares)</label></div></div>` : ''}
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:14px">
       <label style="margin:0;display:flex;flex-direction:column;gap:4px">Daily budget ($)<input type="number" id="bDaily" class="tin" min="1" max="${d.max_daily}" step="1" value="10" style="max-width:110px"></label>
@@ -1199,12 +1199,12 @@ function leadForm(){
 /* ---------- Admin: billing (Stripe) ---------- */
 async function loadBilling(){
   const box = document.getElementById('abill'); if (!box) return;
-  const hd = '<div class="hd"><h2>Billing</h2><span class="hint">Stripe invoices and autopay</span></div>';
+  const hd = '<div class="hd"><h2>Billing</h2><span class="hint">Invoices and autopay</span></div>';
   let d; try { d = await api('/dash/admin/billing'); } catch(e) { box.innerHTML = hd + `<p class="empty">${esc(e.message)}</p>`; return; }
-  if (!d.ready) { box.innerHTML = hd + '<p class="empty">Add STRIPE_SECRET_KEY (and STRIPE_WEBHOOK_SECRET) in Render to turn billing on.</p>'; return; }
+  if (!d.ready) { box.innerHTML = hd + '<p class="empty">Billing is not connected yet. Add the payment keys in the server settings to turn it on.</p>'; return; }
   const pill = r => r.paused ? '<span class="pill r">Paused</span>' : ({paid:'<span class="pill g">Paid</span>', sent:'<span class="pill a">Sent, unpaid</span>', charging:'<span class="pill a">Charging</span>', 'payment failed':'<span class="pill r">Payment failed</span>'})[r.status] || '<span class="pill n">Not billed</span>';
   const rows = d.restaurants.filter(r => !r.internal);
-  box.innerHTML = hd + (d.webhook ? '' : '<p class="note" style="margin:12px 22px 0">Add STRIPE_WEBHOOK_SECRET in Render so paid and failed payments update here.</p>') +
+  box.innerHTML = hd + (d.webhook ? '' : '<p class="note" style="margin:12px 22px 0">Add the payment webhook secret in the server settings so paid and failed payments update here.</p>') +
     (rows.length ? `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Billing email</th><th>Next invoice</th><th>Status</th><th></th></tr></thead><tbody>` +
     rows.map(r => { const tot = r.next.reduce((a, x) => a + x.c, 0);
       return `<tr data-k="${esc(r.key)}"><td><b>${esc(r.name)}</b><br><small>${esc(r.plan)}${r.autopay ? ' · autopay on' : ''}</small></td>
@@ -1215,7 +1215,7 @@ async function loadBilling(){
         ${r.autopay ? '' : '<button class="btn line small" data-a="autopay" type="button" style="margin-top:6px">Email autopay link</button><br>'}
         <button class="btn line small" data-a="pause" type="button" style="margin-top:6px">${r.paused ? 'Unpause' : 'Pause'}</button></td></tr>`; }).join('') +
     '</tbody></table></div>' : '<p class="empty">No paying restaurants yet.</p>') +
-    '<p class="note" style="margin:12px 22px 16px">Each invoice is this month\'s plan and add-ons plus last month\'s extra minutes, per-order and delivery fees. With autopay on, Stripe charges the saved card or bank. Otherwise it emails a pay link, due in 7 days. Pause marks the account; also switch off its phone agent in Retell. Never take card numbers by phone.</p><div id="bilMsg" style="margin:0 22px 16px"></div>';
+    '<p class="note" style="margin:12px 22px 16px">Each invoice is this month\'s plan and add-ons plus last month\'s extra minutes, per-order and delivery fees. With autopay on, the saved card or bank is charged automatically. Otherwise the owner gets an emailed pay link, due in 7 days. Pause marks the account; also switch off its phone agent. Never take card numbers by phone.</p><div id="bilMsg" style="margin:0 22px 16px"></div>';
   const msg = (t, ok) => { box.querySelector('#bilMsg').innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>`; };
   box.querySelectorAll('input[data-f=email]').forEach(i => i.addEventListener('change', async () => {
     try { await api('/dash/admin/billing/set', { method:'POST', body: JSON.stringify({ loc: i.closest('tr').dataset.k, email: i.value }) }); msg('Billing email saved.', true); } catch(e) { msg(e.message); } }));
@@ -1242,7 +1242,7 @@ async function adminView(){
     <div class="tiles" id="atiles">${['Customers','Monthly revenue','Calls this month','Phone order sales'].map(k => `<div class="tile"><div class="k">${k}</div><div class="v"><span class="skel"></span></div></div>`).join('')}</div>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Restaurants</h2><span class="hint">Click a restaurant to open it</span></div><div id="arows"><p class="loading">Loading…</p></div></section>
     <section class="panel"><div class="hd"><h2>Sales pipeline</h2><span id="owed"></span></div><div id="apipe"><p class="loading">Loading…</p></div></section>
-    <section class="panel" style="margin-top:24px" id="abill"><div class="hd"><h2>Billing</h2><span class="hint">Stripe invoices and autopay</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>`;
+    <section class="panel" style="margin-top:24px" id="abill"><div class="hd"><h2>Billing</h2><span class="hint">Invoices and autopay</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>`;
   loadBilling();
   v.querySelector('#refresh').addEventListener('click', adminView);
   try {
@@ -1277,12 +1277,12 @@ const SERVER = API;
 async function customersView(msg){
   const v = document.getElementById('view');
   v.innerHTML = `<div class="bar"><div><h1>Customers</h1><p class="sub">Add restaurants and logins here. Changes work right away, with no server restart.</p></div>
-    <div class="controls admin-only"><button class="btn line small" id="endChats" type="button" title="Closes old order-text conversations so replies reach the Text Orders bot">End old text chats</button><button class="btn line small" id="syncAll" type="button">Import calls from Retell</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
+    <div class="controls admin-only"><button class="btn line small" id="endChats" type="button" title="Closes old order-text conversations so replies reach the Text Orders bot">End old text chats</button><button class="btn line small" id="syncAll" type="button">Import past calls</button><button class="btn line small" id="ordAll" type="button">Import orders from Square</button><button class="btn line small" id="report" type="button">Email last month's billing report</button></div></div>
     <div id="cmsg">${msg ? `<div class="msg ok" style="margin:0 0 16px">${esc(msg)}</div>` : ''}</div>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Restaurants</h2><button class="btn small" id="addRest" type="button">Add restaurant</button></div><div id="restForm"></div><div id="restList"><p class="loading">Loading…</p></div></section>
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Logins</h2><button class="btn small" id="addAcc" type="button">Add login</button></div><div id="accForm"></div><div id="accList"><p class="loading">Loading…</p></div></section>
     <section class="panel admin-only"><div class="hd"><h2>Delivery test (Uber Direct)</h2></div>
-      <p class="sub" style="margin:0 0 12px">With Uber test keys in Render, no real driver is sent. Type a customer address like: 500 Central Ave SE, Albuquerque, NM 87102</p>
+      <p class="sub" style="margin:0 0 12px">In delivery test mode, no real driver is sent. Type a customer address like: 500 Central Ave SE, Albuquerque, NM 87102</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
         <div><label for="ut_loc">Restaurant</label><select id="ut_loc"></select></div>
         <div style="flex:1;min-width:240px"><label for="ut_addr">Customer address</label><input type="text" id="ut_addr" placeholder="500 Central Ave SE, Albuquerque, NM 87102"></div>
@@ -1293,8 +1293,8 @@ async function customersView(msg){
   const names = Object.fromEntries(d.restaurants.map(r => [r.key, r.name]));
   const sqCell = r => { const x = sq[r.key]; if (!x) return '<small>–</small>';
     if (x.connected) return `<span class="pill g">Connected</span><br><small>${esc(x.business)}</small>`;
-    return `<span class="pill n">Your Square</span><br><button class="btn line small" type="button" data-sqlink="${esc(r.key)}" style="margin-top:6px" ${x.ready ? '' : 'disabled title="Add SQUARE_APP_ID and SQUARE_APP_SECRET in Render first"'}>Copy connect link</button>`; };
-  v.querySelector('#restList').innerHTML = d.restaurants.length ? `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>Square</th><th>Order emails go to</th><th>Retell agent</th><th>Phone setup</th><th></th></tr></thead><tbody>` +
+    return `<span class="pill n">Your Square</span><br><button class="btn line small" type="button" data-sqlink="${esc(r.key)}" style="margin-top:6px" ${x.ready ? '' : 'disabled title="Square connect is not set up on the server yet"'}>Copy connect link</button>`; };
+  v.querySelector('#restList').innerHTML = d.restaurants.length ? `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>Square</th><th>Order emails go to</th><th>Phone agent</th><th>Phone setup</th><th></th></tr></thead><tbody>` +
     d.restaurants.map((r,i) => `<tr><td><b>${esc(r.name)}</b>${r.internal ? '<span class="tag">Test</span>' : ''}<br><small>${esc(r.key)}</small></td>
       <td>${esc(r.plan)}${r.flash_deals ? '<span class="tag">+ Deals</span>' : ''}${r.minutes ? `<br><small>${num(r.minutes)} min</small>` : ''}</td>
       <td>${sqCell(r)}</td>
@@ -1304,7 +1304,7 @@ async function customersView(msg){
       <td><div class="rowacts"><button class="btn line small" data-edit-rest="${i}" type="button">Edit</button><button class="btn line small" data-sync="${esc(r.key)}" type="button">Import calls</button></div></td></tr>`).join('') +
     '</tbody></table></div>' : '<p class="empty">No restaurants yet.</p>';
   v.querySelector('#accList').innerHTML = d.accounts.length || d.admins.length ? `<div class="scroll"><table><thead><tr><th>Email</th><th>Type</th><th>Company / code</th><th>Restaurants</th><th></th></tr></thead><tbody>` +
-    d.admins.map(e => `<tr><td>${esc(e)}</td><td><span class="pill g">Admin</span></td><td><small>Set in Render (ADMIN_EMAILS)</small></td><td><small>All</small></td><td></td></tr>`).join('') +
+    d.admins.map(e => `<tr><td>${esc(e)}</td><td><span class="pill g">Admin</span></td><td><small>Set on the server</small></td><td><small>All</small></td><td></td></tr>`).join('') +
     d.accounts.map((a,i) => `<tr><td>${esc(a.email)}<br><small>${esc(a.name)}</small></td>
       <td><span class="pill ${a.active ? (a.role==='partner'?'a':'g') : 'r'}">${a.active ? ({owner:'Owner',partner:'Partner',admin:'Admin',staff:'Team'})[a.role] : 'Turned off'}</span></td>
       <td>${esc(a.role === 'partner' ? [a.code ? 'Code: ' + a.code : '', a.rate ? Math.round(a.rate*100) + '% monthly' : '$500 one-time'].filter(Boolean).join(' · ') : a.company)}</td>
@@ -1320,7 +1320,7 @@ async function customersView(msg){
     const box = show('#restForm', `<form class="form" novalidate><h3>${isNew ? 'Add a restaurant' : 'Edit ' + esc(r.name)}</h3>
       <div class="fgrid">
         <div><label for="rf_name">Restaurant name</label><input type="text" id="rf_name" value="${esc(r.name||'')}" placeholder="Taj Palace"></div>
-        <div><label for="rf_key">Short name</label><input type="text" id="rf_key" value="${esc(r.key||'')}" ${isNew?'':'readonly'} placeholder="taj-palace"><small>Used in the Retell links. Can't change later.</small></div>
+        <div><label for="rf_key">Short name</label><input type="text" id="rf_key" value="${esc(r.key||'')}" ${isNew?'':'readonly'} placeholder="taj-palace"><small>Used in the phone setup links. Can't change later.</small></div>
         <div><label for="rf_plan">Plan</label><select id="rf_plan">${d.plans.map(p => `<option ${p===r.plan?'selected':''}>${p}</option>`).join('')}</select></div>
         <div><label for="rf_agent">Retell agent ID</label><input type="text" id="rf_agent" value="${esc(r.agent_id||'')}" placeholder="agent_..."><small>Calls, minutes and recordings come from this agent.</small></div>
         <div><label for="rf_sq">Square location</label>${(sq[r.key] && sq[r.key].locations.length) ? `<select id="rf_sq">${sq[r.key].locations.map(l => `<option value="${esc(l.id)}" ${l.id===r.square_location_id?'selected':''}>${esc(l.name)}${l.address ? ' · ' + esc(l.address) : ''}</option>`).join('')}</select><small>From their connected Square.</small>` : `<input type="text" id="rf_sq" value="${esc(r.square_location_id||'')}" placeholder="L08M50SDF51R6"><small>Where phone orders go. Connect their Square to pick from a list.</small>`}</div>
@@ -1330,7 +1330,7 @@ async function customersView(msg){
         <div class="wide"><label for="rf_mgr">Manager mobile for urgent texts</label><input type="tel" id="rf_mgr" value="${esc((r.manager_phones||'').replace(/\+1(\d{3})(\d{3})(\d{4})/g,'($1) $2-$3'))}" placeholder="(505) 555-0101"><small>When the bot can't reach the manager by phone, or an order can't go into Square, it also texts this number (up to 3, separated by commas).</small></div>
         <div><label for="rf_smsfrom">Texting number (Retell number with SMS on)</label><input type="tel" id="rf_smsfrom" value="${esc(r.sms_from||'')}" placeholder="+15055551234"><small>Order texts, payment links and manager texts go out from this number. Leave empty to keep the current setup. Flash Deals use the marketing number set in Render.</small></div>
         <div><label for="rf_call">Number customers call to order</label><input type="tel" id="rf_call" value="${esc(r.call_number||'')}" placeholder="(505) 555-1234"><small>Shown in texts and deals.</small></div>
-        <div class="wide admin-only"><label for="rf_rkey">Retell workspace API key</label><input type="password" id="rf_rkey" autocomplete="off" placeholder="${r.has_retell_key ? 'Saved. Leave blank to keep it, or type clear to remove it.' : 'Only for a restaurant in its own Retell workspace'}"><small>Each outside restaurant has its own Retell workspace. Paste that workspace's API key here; it's stored encrypted. Leave empty for your own restaurants.</small></div>
+        <div class="wide admin-only"><label for="rf_rkey">Retell workspace API key</label><input type="password" id="rf_rkey" autocomplete="off" placeholder="${r.has_retell_key ? 'Saved. Leave blank to keep it, or type clear to remove it.' : 'Only for a restaurant in its own phone AI workspace'}"><small>Each outside restaurant has its own phone AI workspace. Paste that workspace's API key here; it's stored encrypted. Leave empty for your own restaurants.</small></div>
         <div class="wide"><label for="rf_smsagent">Retell SMS agent ID in that workspace</label><input type="text" id="rf_smsagent" value="${esc(r.retell_sms_agent||'')}" placeholder="agent_..."><small>The "Deals" text agent in the restaurant's workspace. Leave empty to use your main one.</small></div>
         <div class="wide"><div class="checks"><label><input type="checkbox" id="rf_copy" ${r.copy_admin!==false?'checked':''}> Send me a hidden copy</label><label><input type="checkbox" id="rf_mkt" ${r.marketing?'checked':''}> Social Autopilot add-on ($79/mo, free on Standard and Pro)</label><label><input type="checkbox" id="rf_boost" ${r.boost_addon?'checked':''}> Ad Boost add-on ($49/mo)</label><label><input type="checkbox" id="rf_deals" ${r.flash_deals?'checked':''}> Flash Deals add-on ($49/mo, free on Pro)</label><small style="flex-basis:100%">All three together bill as the Growth Bundle, $129/mo. Delivery is $0.99 per delivery (free on Pay per order).</small><label><input type="checkbox" id="rf_int" ${r.internal?'checked':''}> Test restaurant (don't count as revenue)</label></div></div>
       </div><div class="ferr"></div>
