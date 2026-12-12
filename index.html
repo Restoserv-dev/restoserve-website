@@ -523,7 +523,11 @@
   .vid-phone::after{content:"";position:absolute;inset:-60px;z-index:-1;background:radial-gradient(closest-side,rgba(232,130,70,.35),transparent);filter:blur(10px)}
   .vid-phone video{width:100%;height:100%;object-fit:cover;border-radius:38px;display:block;background:#090E15}
   .vid-notch{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:90px;height:24px;border-radius:14px;background:#05080C;z-index:2}
+  .vid-play{position:absolute;inset:0;margin:auto;width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;z-index:3;display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#F0A673,#B4461A);box-shadow:0 20px 50px rgba(194,73,15,.55)}
+  .vid-play svg{margin-left:6px}
+  .vid-phone.paused .vid-play{display:flex}
   @media (max-width:900px){.vid-grid{grid-template-columns:1fr;gap:48px;text-align:center}.vid-lead{margin-left:auto;margin-right:auto}.vid-points{justify-content:center}.vid-points li{justify-content:center}.vidsec{padding:80px 0}}
+  .sms-consent span{font-size:.82rem;line-height:1.45;color:var(--text)}
 </style>
 </head>
 <body>
@@ -620,7 +624,8 @@
     </div>
     <div class="vid-phone">
       <span class="vid-notch" aria-hidden="true"></span>
-      <video src="restoserve-explainer.mp4" poster="restoserve-explainer-poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Short animated video showing how RestoServe works"></video>
+      <video id="rsVid" src="restoserve-explainer.mp4?v=2" poster="restoserve-explainer-poster.jpg?v=2" autoplay muted loop playsinline webkit-playsinline preload="auto" aria-label="Short animated video showing how RestoServe works"></video>
+      <button class="vid-play" type="button" aria-label="Play video"><svg width="34" height="38" viewBox="0 0 34 38"><path d="M2 2l30 17L2 36z" fill="#fff"/></svg></button>
     </div>
   </div>
 </section>
@@ -1064,6 +1069,7 @@
         </div>
         <label for="p_rest">Restaurants you’d like to introduce (optional)</label>
         <textarea id="p_rest" name="Restaurants" rows="3" placeholder="Restaurant name, city, owner, phone"></textarea>
+        <label class="checkline sms-consent"><input type="checkbox" name="SMS consent" value="Yes"><span>By checking this box, I agree to receive text messages from RestoServe AI (Restoserve AI Inc) at the phone number provided, about my inquiry, orders, reservations and account, including marketing messages. Message frequency may vary. Message and data rates may apply. Reply STOP to opt out or HELP for help. See our <a href="#privacy">Privacy Policy</a> and <a href="#sms-terms">SMS Terms &amp; Conditions</a>. Consent is not a condition of purchase.</span></label>
         <label class="checkline"><input type="checkbox" name="Agreed to terms" value="Yes" required><span>I agree to the program terms. I’m an independent referral partner, and the owners I introduce are OK with a call.</span></label>
         <button class="btn" type="submit">Become a partner</button>
       </form>
@@ -1108,6 +1114,7 @@
         </div>
         <label for="s_msg">Anything we should know?</label>
         <textarea id="s_msg" name="Message" rows="3" placeholder="e.g. We miss calls on Friday nights; we use Toast"></textarea>
+        <label class="checkline sms-consent"><input type="checkbox" name="SMS consent" value="Yes"><span>By checking this box, I agree to receive text messages from RestoServe AI (Restoserve AI Inc) at the phone number provided, about my inquiry, orders, reservations and account, including marketing messages. Message frequency may vary. Message and data rates may apply. Reply STOP to opt out or HELP for help. See our <a href="#privacy">Privacy Policy</a> and <a href="#sms-terms">SMS Terms &amp; Conditions</a>. Consent is not a condition of purchase.</span></label>
         <button class="btn" type="submit">Request my free trial</button>
       </form>
       <div class="sent"><b>Thanks! We’ve got your details.</b>We’ll call you within one business day to set up your trial.</div>
@@ -1139,7 +1146,8 @@
     <h3>Call recordings</h3>
     <p>Calls are recorded and transcribed so orders are accurate. The restaurant you called can listen to its own calls. Recordings are deleted automatically after 90 days.</p>
     <h3>Text messages</h3>
-    <p>If you agree to receive text messages, we send only messages about your order, such as confirmations and payment links. Message and data rates may apply. Reply STOP to opt out or HELP for help. We do not share your phone number or text-messaging consent with third parties for marketing.</p>
+    <p>If you agree to receive text messages, we send messages related to your order, reservation or inquiry, such as confirmations, payment links, delivery updates and follow-up messages, and, if you opt in, marketing messages about RestoServe AI services. Message and data rates may apply. Message frequency may vary. Reply STOP to opt out or HELP for help. See our <a href="#sms-terms">SMS Terms &amp; Conditions</a>.</p>
+    <p><b>Mobile Opt in, SMS Consent, and phone numbers collected for SMS communication purposes will not be shared with any third party or affiliates for marketing purposes.</b></p>
     <h3>Sharing</h3>
     <p>We share order information with the restaurant you called and with service providers that run the service (such as phone, AI and point-of-sale providers). We do not sell personal information.</p>
     <h3>Facebook, Instagram and restaurant owners</h3>
@@ -1154,6 +1162,16 @@
   <div class="container legal">
     <h2>Terms of service</h2>
     <p>Last updated: November 24, 2026. These terms are provided by Restoserve AI Inc, a New Mexico corporation. Restaurants using RestoServe AI agree to the terms in their service agreement. Callers use the service to place orders directly with the restaurant; the restaurant is responsible for food, pricing, fulfillment and payment. AI answers may occasionally be wrong; the restaurant’s staff confirm details when needed. Partner program payouts follow the terms listed in the partner section of this page. For questions, contact hello@restoserve.ai.</p>
+    <h3 id="sms-terms">SMS Terms &amp; Conditions</h3>
+    <p><b>1. SMS consent communication.</b> Information (phone numbers) obtained as part of the SMS consent process will not be shared with third parties for marketing purposes.</p>
+    <p><b>2. Types of SMS communications.</b> If you have consented to receive text messages from RestoServe AI (Restoserve AI Inc), you may receive messages related to the following: order confirmations and secure payment links; delivery and pickup updates; reservation confirmations and reminders; follow-up messages about your inquiry, demo or free trial; and marketing messages, such as news, offers and updates about RestoServe AI services. Example: “Thank you for reaching out to RestoServe AI. We’ve received your inquiry and are working on a solution. Our team will update you within 1 business day.” For any further questions, feel free to reply or contact us at (505) 796-4941.</p>
+    <p><b>3. Message frequency.</b> Message frequency may vary depending on the type of communication. For example, you may receive up to 10 SMS messages per week related to your orders, reservations, inquiries or our offers.</p>
+    <p><b>4. Potential fees for SMS messaging.</b> Standard message and data rates may apply, depending on your carrier’s pricing plan. These fees may vary if the message is sent domestically or internationally.</p>
+    <p><b>5. Opt-in method.</b> You may opt in to receive SMS messages from RestoServe AI in the following ways: by checking the SMS consent box when you fill out a form on this website, or by texting us or asking for a text confirmation when you place an order by phone.</p>
+    <p><b>6. Opt-out method.</b> You can opt out of receiving SMS messages at any time by replying “STOP” to any SMS message you receive. Alternatively, you can contact us directly at (505) 796-4941 or hello@restoserve.ai to request removal from the messaging list.</p>
+    <p><b>7. Help.</b> If you have any issues, reply with the keyword HELP. Alternatively, you can get help directly from us at (505) 796-4941 or hello@restoserve.ai.</p>
+    <p><b>Additional options.</b> If you do not wish to receive SMS messages, you can leave the SMS consent box on our forms unchecked.</p>
+    <p><b>8. Standard messaging disclosures.</b> Message and data rates may apply. Opt out at any time by texting “STOP.” For assistance, text “HELP” or visit our <a href="#privacy">Privacy Policy</a> and <a href="#terms">Terms and Conditions</a> pages. Message frequency may vary.</p>
   </div>
 </section>
 </main>
@@ -1178,7 +1196,7 @@
       </div>
       <div>
         <h4>Help</h4>
-        <ul><li><a href="#privacy">Privacy policy</a></li><li><a href="#terms">Terms</a></li><li><a href="mailto:hello@restoserve.ai">Contact us</a></li></ul>
+        <ul><li><a href="#privacy">Privacy policy</a></li><li><a href="#terms">Terms</a></li><li><a href="#sms-terms">SMS terms</a></li><li><a href="mailto:hello@restoserve.ai">Contact us</a></li></ul>
       </div>
     </div>
     <div class="copy">© 2026 Restoserve AI Inc, a New Mexico corporation. All rights reserved.</div>
@@ -1224,6 +1242,7 @@
       </select>
       <label for="d_message">Message</label>
       <textarea id="d_message" name="Message" rows="3"></textarea>
+      <label class="checkline sms-consent"><input type="checkbox" name="SMS consent" value="Yes"><span>By checking this box, I agree to receive text messages from RestoServe AI (Restoserve AI Inc) at the phone number provided, about my inquiry, orders, reservations and account, including marketing messages. Message frequency may vary. Message and data rates may apply. Reply STOP to opt out or HELP for help. See our <a href="#privacy">Privacy Policy</a> and <a href="#sms-terms">SMS Terms &amp; Conditions</a>. Consent is not a condition of purchase.</span></label>
       <button type="submit" class="btn">Send</button>
     </form>
     <div class="sent"><b>Thanks!</b>We’ll be in touch within one business day.<span class="cal-only" hidden> Want to lock in a time now? Pick one below.</span></div>
@@ -1474,6 +1493,22 @@
       if (f && !f.value) f.value = r.c;
     }
   } catch (e) {}
+})();
+</script>
+
+<script>
+(function(){
+  var v=document.getElementById('rsVid'); if(!v) return;
+  var box=v.parentNode, btn=box.querySelector('.vid-play');
+  v.muted=true; v.defaultMuted=true; v.setAttribute('muted','');
+  function tryPlay(){var p=v.play(); if(p&&p.catch){p.then(function(){box.classList.remove('paused')}).catch(function(){box.classList.add('paused')})}}
+  v.addEventListener('playing',function(){box.classList.remove('paused')});
+  btn.addEventListener('click',function(){v.muted=true;tryPlay()});
+  v.addEventListener('click',function(){ if(v.paused){tryPlay()} });
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(es){es.forEach(function(e){ if(e.isIntersecting){tryPlay()} })},{threshold:.25}).observe(v);
+  } else { tryPlay(); }
+  setTimeout(function(){ if(v.paused) box.classList.add('paused') },2500);
 })();
 </script>
 </body>
