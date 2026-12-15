@@ -296,6 +296,42 @@
     .bar{padding:20px;border-radius:18px}
     .views{width:100%;border-radius:16px}
   }
+
+/* Sales CRM */
+.crmfil{margin-bottom:16px;padding:14px 16px}
+.crmtop{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.crmtop .tin{flex:1 1 260px;width:auto}
+.crmtog{display:flex;align-items:center;gap:6px;font-weight:600;font-size:.92rem;margin:0;white-space:nowrap}
+.crmtog input{width:auto;margin:0}
+.crmchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.crmchips button{border:1px solid #D5D9E0;background:#fff;border-radius:999px;padding:6px 12px;font-size:.86rem;cursor:pointer;min-height:34px;color:var(--text)}
+.crmchips button b{color:var(--ink);margin-left:2px}
+.crmchips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.crmchips button[aria-pressed="true"] b{color:#fff}
+.crmgrid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+.crmtab tbody tr{cursor:pointer}
+.crmtab tbody tr:hover{background:#F7F8FA}
+.crmtel{font-weight:600;white-space:nowrap}
+.crmover{color:var(--red);font-weight:700}
+.crmboard{margin:0;padding:6px 0}
+.crmboard li{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:10px 20px}
+.modal-back:has(.crmmodal){z-index:100}
+.crmmodal.wide{width:min(640px,100%)}
+.crmmodal h2{margin:0}
+.crmmodal h3{font-size:1rem;margin:0 0 8px}
+.crmhd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.crmdl{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;margin:10px 0;font-size:.94rem}
+.crmdl dt{color:#7F8A99;font-weight:600}
+.crmdl dd{margin:0;word-break:break-word}
+.crmlog{margin-top:18px;padding:16px;border:1px solid #E8EBF0;border-radius:14px;background:#FAFBFC}
+.crmrow{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.crmquick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.crmscript{margin-top:14px;font-size:.92rem}
+.crmscript summary{cursor:pointer;font-weight:700}
+.crmhist li{display:flex;flex-direction:column;gap:2px}
+.crmhist p{margin:4px 0 0;white-space:pre-wrap;font-size:.92rem}
+@media (max-width:860px){.crmgrid{grid-template-columns:1fr}}
+@media (max-width:560px){.crmrow{grid-template-columns:1fr}.crmtab th:nth-child(4),.crmtab td:nth-child(4){display:none}}
 </style>
 </head>
 <body>
@@ -468,7 +504,7 @@ async function start(){
   try { me = await api('/dash/me'); } catch(e) { if (session) showLogin(e.message); return; }
   document.getElementById('whoName').textContent = me.name;
   document.getElementById('who').hidden = false;
-  state.view = me.admin ? 'admin' : (me.owner && me.locations.length ? 'owner' : 'partner');
+  state.view = me.admin ? 'admin' : (me.owner && me.locations.length ? 'owner' : (me.partner ? 'partner' : (me.crm ? 'crm' : 'partner')));
   document.body.classList.toggle('is-staff', !!me.staff);
   const saved = store.get('rs_loc');
   state.loc = (me.locations.find(l => l.key === saved) || me.locations[0] || {}).key || '';
@@ -481,11 +517,12 @@ function render(){
   if (me.staff) views.push(['customers','Setup']);
   if (me.owner && me.locations.length) views.push(['owner', (me.admin || me.staff) ? 'Restaurants' : 'My restaurant']);
   if (me.partner) views.push(['partner', me.admin ? 'Leads and partners' : me.staff ? 'Leads' : 'Partner portal']);
+  if (me.crm) views.push(['crm', 'Sales CRM']);
   app.innerHTML = `<main><div class="wrap">
     ${views.length > 1 ? `<div class="views" role="group" aria-label="Section">${views.map(([k,t]) => `<button type="button" data-view="${k}" aria-pressed="${state.view===k}">${t}</button>`).join('')}</div>` : ''}
     <div id="view"></div></div></main>`;
   app.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { state.view = b.dataset.view; render(); }));
-  ({admin: adminView, customers: customersView, owner: ownerView, partner: partnerView})[state.view]();
+  ({admin: adminView, customers: customersView, owner: ownerView, partner: partnerView, crm: crmView})[state.view]();
 }
 
 /* ---------- Owner ---------- */
@@ -513,6 +550,7 @@ function ownerView(){
         <section class="panel"><div class="hd"><h2>Phone orders</h2><span class="hdr"><span id="ordersCount"></span> <button class="btn line small" data-csv="orders" type="button">Download CSV</button></span></div><div id="orders"><p class="loading">Loading orders…</p></div></section>
       </div>
       <div class="stack"><section class="panel rs" id="resv"><div class="hd"><h2>Reservations</h2></div><p class="loading">Loading…</p></section>
+      <section class="panel rs" id="webord"></section>
       <section class="panel" id="deals"><div class="hd"><h2>Flash Deals</h2></div><p class="loading">Loading…</p></section>
       <section class="panel" id="social"><div class="hd"><h2>Social posts</h2></div><p class="loading">Loading…</p></section></div>
     </div>`;
@@ -523,7 +561,7 @@ function ownerView(){
   v.querySelector('#monthSel').addEventListener('change', e => { if (e.target.value) { state.range = e.target.value; ownerView(); } });
   v.querySelectorAll('[data-csv]').forEach(b => b.addEventListener('click', () => downloadCsv(loc, b.dataset.csv, b)));
   const q = `?loc=${encodeURIComponent(loc.key)}&range=${state.range}`;
-  loadOverview(q); loadCalls(q, loc); loadOrders(q); loadResv(loc); loadDeals(loc); loadSocial(loc);
+  loadOverview(q); loadCalls(q, loc); loadOrders(q); loadResv(loc); loadWebOrder(loc); loadDeals(loc); loadSocial(loc);
 }
 
 async function loadOverview(q){
@@ -578,10 +616,14 @@ async function loadOrders(q){
   try {
     const { orders } = await api('/dash/orders' + q);
     cnt.textContent = orders.length ? orders.length + ' orders' : '';
-    if (!orders.length) { box.innerHTML = '<p class="empty">No phone orders in this period yet.</p>'; return; }
-    const pill = s => s === 'paid' ? '<span class="pill g">Paid by text</span>' : s === 'waiting for payment' ? '<span class="pill a">Waiting for payment</span>' : '<span class="pill n">Pay at pickup</span>';
+    if (!orders.length) { box.innerHTML = '<p class="empty">No orders in this period yet.</p>'; return; }
+    const pill = (s, pay) => { const web = pay === 'Website';
+      if (s === 'paid') return `<span class="pill g">${web ? 'Paid online' : 'Paid by text'}</span>`;
+      if (s === 'waiting for payment') return '<span class="pill a">Waiting for payment</span>';
+      if (/^not paid|^canceled/.test(s || '')) return '<span class="pill r">Not paid, canceled</span>';
+      return '<span class="pill n">Pay at pickup</span>'; };
     box.innerHTML = `<div class="scroll"><table><thead><tr><th>Time</th><th>Customer</th><th class="hide-sm">Order</th><th>Payment</th><th class="num">Total</th></tr></thead><tbody>` +
-      orders.map(o => { const d = when(o.at); return `<tr><td>${tm(d)}<br><small>${dt(d)}</small></td><td>${esc(o.name)}<br><small>${esc(phone(o.phone))}</small></td><td class="hide-sm">#${esc(o.number)}</td><td>${pill(o.status)}</td><td class="num">${money(o.total)}</td></tr>`; }).join('') +
+      orders.map(o => { const d = when(o.at); return `<tr><td>${tm(d)}<br><small>${dt(d)}</small></td><td>${esc(o.name)}<br><small>${esc(phone(o.phone))}</small></td><td class="hide-sm">#${esc(o.number)}</td><td>${pill(o.status, o.payment)}${o.payment === 'Website' ? '<br><small>Website</small>' : ''}</td><td class="num">${money(o.total)}</td></tr>`; }).join('') +
       '</tbody></table></div>';
   } catch(e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
 }
@@ -590,6 +632,24 @@ async function loadOrders(q){
 const hm12 = t => { const [h,m] = String(t).split(':').map(Number); return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`; };
 const dayLbl = (d, today) => { const x = new Date(d + 'T12:00:00'); const t = new Date(today + 'T12:00:00'); const diff = Math.round((x - t) / 864e5);
   return (diff === 0 ? 'Today · ' : diff === 1 ? 'Tomorrow · ' : '') + x.toLocaleDateString(undefined, {weekday:'long', month:'short', day:'numeric'}); };
+function loadWebOrder(loc){
+  const box = document.getElementById('webord'); if (!box) return;
+  const k = String(loc.key || '').toLowerCase();
+  const link = 'https://restoserve.ai/order.html?r=' + encodeURIComponent(k);
+  const code = '<script src="https://restoserve.ai/order.js" data-r="' + k + '" defer><\/script>';
+  box.innerHTML = `<div class="hd"><h2>Online ordering</h2><span class="pill g">Paid online · prints in the kitchen</span></div>
+    <p class="note" style="margin-top:10px">Customers order from your menu and pay by card. The ticket prints as soon as it's paid, and they get a text.</p>
+    <label for="woLink">Ordering link (Google profile, Instagram, Facebook)</label>
+    <div class="g2" style="grid-template-columns:1fr auto;align-items:end"><input id="woLink" readonly value="${esc(link)}"><button class="btn line small" type="button" data-copy="woLink">Copy</button></div>
+    <label for="woCode">Add to your website (one line, before &lt;/body&gt;)</label>
+    <div class="g2" style="grid-template-columns:1fr auto;align-items:end"><input id="woCode" readonly value="${esc(code)}"><button class="btn line small" type="button" data-copy="woCode">Copy</button></div>
+    <p class="note">It adds an "Order online" button to every page. Any button with class <code>rs-order</code> opens the menu too. <a href="${esc(link)}" target="_blank" rel="noopener">Preview your ordering page</a></p>`;
+  box.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const inp = box.querySelector('#' + b.dataset.copy); inp.select();
+    try { await navigator.clipboard.writeText(inp.value); b.textContent = 'Copied'; } catch(e) { b.textContent = 'Select and copy'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+  }));
+}
 async function loadResv(loc, show){
   const box = document.getElementById('resv'); if (!box) return;
   show = show || 'upcoming';
@@ -738,6 +798,217 @@ async function partnerView(){
   } catch(e) { document.getElementById('leads').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
 }
 
+
+
+/* ---------- Sales CRM ---------- */
+state.crm = state.crm || { q:'', status:'', due:false, mine:false };
+const crmCls = s => ({'Paying':'g','Trial started':'g','Demo booked':'a','Interested':'a','Call back':'a','Not interested':'r','Do not contact':'r'})[s] || 'n';
+const crmWhen = v => { const d = when(v); return d ? `${dt(d)} ${tm(d)}` : ''; };
+const crmDue = p => p.next_at && new Date(p.next_at) <= new Date(new Date().setHours(23,59,59,999));
+const crmLocalInput = v => { const d = v ? new Date(v) : null; if (!d || isNaN(d)) return ''; const z = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+const crmIso = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? '' : d.toISOString(); };
+let crmData = null;
+
+async function crmView(){
+  const v = document.getElementById('view');
+  const canImport = me.admin || me.staff;
+  v.innerHTML = `<div class="bar"><div><h1>Sales CRM</h1>
+    <p class="sub">Every restaurant we're calling. Log each call so the whole team knows where it stands.</p></div>
+    <div class="facts" style="margin:0"><button class="btn small" id="crmAdd" type="button">Add restaurant</button>
+    ${canImport ? '<button class="btn line small" id="crmImp" type="button">Import list</button>' : ''}
+    ${me.admin ? '<button class="btn line small" id="crmExp" type="button">Download CSV</button>' : ''}</div></div>
+    <div class="tiles" id="crmTiles">${['Restaurants','Follow-ups due','My calls today','Demos and trials'].map(k => `<div class="tile"><div class="k">${k}</div><div class="v"><span class="skel"></span></div></div>`).join('')}</div>
+    <section class="panel crmfil"><div class="crmtop">
+      <input id="crmQ" class="tin" type="search" placeholder="Search name, city, phone, contact" value="${esc(state.crm.q)}" aria-label="Search">
+      <label class="crmtog"><input type="checkbox" id="crmDue" ${state.crm.due?'checked':''}> Follow-ups due</label>
+      <label class="crmtog"><input type="checkbox" id="crmMine" ${state.crm.mine?'checked':''}> Assigned to me</label></div>
+      <div class="crmchips" id="crmChips"></div></section>
+    <div class="crmgrid"><section class="panel"><div class="hd"><h2>Restaurants</h2><span id="crmN"></span></div><div id="crmList"><p class="loading">Loading…</p></div></section>
+    <section class="panel"><div class="hd"><h2>Team this week</h2><span>calls, visits, emails, texts</span></div><div id="crmBoard"></div></section></div>`;
+  v.querySelector('#crmAdd').addEventListener('click', () => crmEdit(null));
+  const imp = v.querySelector('#crmImp'); if (imp) imp.addEventListener('click', crmImport);
+  const exp = v.querySelector('#crmExp'); if (exp) exp.addEventListener('click', async () => {
+    exp.disabled = true;
+    try { const r = await fetch(API + '/dash/crm/export', { headers: { 'Authorization': 'Bearer ' + session } }); if (!r.ok) throw 0;
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = 'restoserve-crm.csv';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch(e) { alertBox('Could not download the file.'); } exp.disabled = false; });
+  let t; v.querySelector('#crmQ').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { state.crm.q = e.target.value; crmDraw(); }, 150); });
+  v.querySelector('#crmDue').addEventListener('change', e => { state.crm.due = e.target.checked; crmDraw(); });
+  v.querySelector('#crmMine').addEventListener('change', e => { state.crm.mine = e.target.checked; crmDraw(); });
+  await crmLoad();
+}
+
+async function crmLoad(){
+  try { crmData = await api('/dash/crm'); crmDraw(); }
+  catch(e) { const l = document.getElementById('crmList'); if (l) l.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+
+function crmDraw(){
+  const d = crmData; if (!d || !document.getElementById('crmList')) return;
+  const P = d.prospects, mine = d.board.find(b => b.email === d.me);
+  const due = P.filter(p => crmDue(p) && !['Not interested','Do not contact','Paying'].includes(p.status)).length;
+  document.getElementById('crmTiles').innerHTML = [
+    ['Restaurants', num(P.length)], ['Follow-ups due', num(due)], ['My calls today', num(mine ? mine.today : 0)],
+    ['Demos and trials', num((d.counts['Demo booked']||0) + (d.counts['Trial started']||0)) + ` <small style="font-size:.9rem">· ${num(d.counts['Paying']||0)} paying</small>`]
+  ].map(([k,val]) => `<div class="tile"><div class="k">${k}</div><div class="v">${val}</div></div>`).join('');
+  const chips = document.getElementById('crmChips');
+  chips.innerHTML = [['', 'All', P.length], ...d.statuses.map(s => [s, s, d.counts[s]||0])]
+    .map(([k,lbl,n]) => `<button type="button" data-st="${esc(k)}" aria-pressed="${state.crm.status===k}">${esc(lbl)} <b>${n}</b></button>`).join('');
+  chips.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { state.crm.status = b.dataset.st; crmDraw(); }));
+  const q = state.crm.q.trim().toLowerCase(), qd = q.replace(/\D/g,'');
+  let rows = P.filter(p => (!state.crm.status || p.status === state.crm.status)
+    && (!state.crm.due || (crmDue(p) && !['Not interested','Do not contact','Paying'].includes(p.status)))
+    && (!state.crm.mine || p.assigned_to === d.me)
+    && (!q || [p.restaurant,p.city,p.cuisine,p.contact,p.email,p.address].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && String(p.phone||'').replace(/\D/g,'').includes(qd))));
+  const closed = p => ['Not interested','Do not contact','Paying'].includes(p.status);
+  const rank = p => closed(p) ? 3 : crmDue(p) ? 0 : p.status === 'New' ? 2 : 1;
+  rows = rows.sort((a,b) => rank(a) - rank(b) || (rank(a) === 0 ? (a.next_at||'').localeCompare(b.next_at||'') : rank(a) === 2 ? a.id - b.id : (b.last_at||'').localeCompare(a.last_at||'')));
+  document.getElementById('crmN').textContent = rows.length === P.length ? `${num(P.length)} total` : `${num(rows.length)} of ${num(P.length)}`;
+  const box = document.getElementById('crmList');
+  if (!P.length) { box.innerHTML = `<p class="empty">No restaurants yet. Use “Add restaurant”${me.admin || me.staff ? ' or “Import list”' : ''} to start.</p>`; }
+  else if (!rows.length) { box.innerHTML = '<p class="empty">Nothing matches these filters.</p>'; }
+  else {
+    const team = Object.fromEntries(d.team.map(t => [t.email, t.name]));
+    box.innerHTML = `<div class="scroll"><table class="crmtab"><thead><tr><th>Restaurant</th><th>Phone</th><th>Status</th><th>Last contact</th><th>Next step</th></tr></thead><tbody>` +
+      rows.map(p => { const over = crmDue(p) && !['Not interested','Do not contact','Paying'].includes(p.status);
+        return `<tr data-id="${p.id}" tabindex="0"><td><b>${esc(p.restaurant)}</b><br><small>${esc([p.cuisine, p.city].filter(Boolean).join(' · '))}${p.assigned_to ? ' · ' + esc(team[p.assigned_to] || p.assigned_to) : ''}</small></td>
+        <td>${p.phone ? `<a href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}" class="crmtel">${esc(phone(p.phone))}</a>` : '<small>–</small>'}${p.contact ? `<br><small>${esc(p.contact)}</small>` : ''}</td>
+        <td><span class="pill ${crmCls(p.status)}">${esc(p.status)}</span>${p.attempts ? `<br><small>${p.attempts} tr${p.attempts===1?'y':'ies'}</small>` : ''}</td>
+        <td>${p.last_at ? `${esc(p.last_outcome||'')}<br><small>${crmWhen(p.last_at)} · ${esc(p.last_by||'')}</small>` : '<small>Not contacted yet</small>'}</td>
+        <td>${p.next_at ? `<span class="${over ? 'crmover' : ''}">${crmWhen(p.next_at)}</span>${p.next_note ? `<br><small>${esc(p.next_note)}</small>` : ''}` : '<small>–</small>'}</td></tr>`; }).join('') + '</tbody></table></div>';
+    box.querySelectorAll('tr[data-id]').forEach(tr => {
+      tr.addEventListener('click', e => { if (e.target.closest('a')) return; crmOpen(+tr.dataset.id); });
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter') crmOpen(+tr.dataset.id); });
+    });
+  }
+  const bd = document.getElementById('crmBoard');
+  bd.innerHTML = d.board.length ? `<ul class="list crmboard">${d.board.map(b => `<li><span>${esc(b.name)}${b.email === d.me ? ' <small>(you)</small>' : ''}</span><span><b>${num(b.week)}</b> <small>this week · ${num(b.today)} today</small></span></li>`).join('')}</ul>`
+    : '<p class="empty">No calls logged this week yet.</p>';
+}
+
+function crmModal(html, wide){
+  const box = document.createElement('div'); box.className = 'modal-back';
+  box.innerHTML = `<div class="card pwcard crmmodal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(box);
+  const close = () => { box.remove(); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc_);
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  box.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  return { box, close };
+}
+
+async function crmOpen(id){
+  const { box, close } = crmModal('<p class="loading">Loading…</p>', true);
+  let r; try { r = await api('/dash/crm/' + id); } catch(e) { box.querySelector('.card').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; return; }
+  const p = r.prospect, dnc = p.status === 'Do not contact', d = crmData;
+  const team = Object.fromEntries(d.team.map(t => [t.email, t.name]));
+  const tel = String(p.phone||'').replace(/[^\d+]/g,'');
+  box.querySelector('.card').innerHTML = `
+    <div class="crmhd"><div><h2>${esc(p.restaurant)}</h2><p class="note" style="margin:2px 0 0">${esc([p.cuisine, p.city].filter(Boolean).join(' · '))}</p></div>
+      <span class="pill ${crmCls(p.status)}">${esc(p.status)}</span></div>
+    ${dnc ? '<div class="msg err">This restaurant asked not to be contacted. Don’t call, text or email them.</div>' : ''}
+    <dl class="crmdl">
+      <dt>Phone</dt><dd>${p.phone ? (dnc ? esc(phone(p.phone)) : `<a href="tel:${esc(tel)}">${esc(phone(p.phone))}</a>`) : '–'}</dd>
+      <dt>Contact</dt><dd>${esc(p.contact || '–')}</dd>
+      <dt>Email</dt><dd>${p.email ? esc(p.email) : '–'}</dd>
+      <dt>Address</dt><dd>${esc(p.address || '–')}</dd>
+      ${p.website ? `<dt>Website</dt><dd><a href="${esc(/^https?:/i.test(p.website) ? p.website : 'https://' + p.website)}" target="_blank" rel="noopener">${esc(p.website)}</a></dd>` : ''}
+      <dt>Assigned</dt><dd>${esc(team[p.assigned_to] || p.assigned_to || 'Anyone')}</dd>
+      ${p.notes ? `<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(p.notes)}</dd>` : ''}
+    </dl>
+    <div class="facts" style="margin-top:6px"><button class="btn line small" id="crmEditBtn" type="button">Edit details</button>
+      ${d.can_delete ? '<button class="btn line small" id="crmDel" type="button">Delete</button>' : ''}<button class="btn line small" data-close type="button">Close</button></div>
+    <form id="crmLogF" class="crmlog" novalidate>
+      <h3>Log what happened</h3>
+      <div class="crmrow"><div><label for="lgK">Type</label><select id="lgK">${d.kinds.map(k => `<option ${dnc && ['Call','Text','Email'].includes(k) ? 'disabled' : ''}>${k}</option>`).join('')}</select></div>
+      <div><label for="lgO">Outcome</label><select id="lgO">${d.outcomes.map(o => `<option>${o}</option>`).join('')}</select></div></div>
+      <label for="lgN">Notes (who you spoke to, what they said, what they use now)</label>
+      <textarea id="lgN" rows="3" maxlength="2000"></textarea>
+      <div class="crmrow"><div><label for="lgA">Next follow-up</label><input id="lgA" type="datetime-local"></div>
+      <div><label for="lgW">Next step</label><input id="lgW" type="text" maxlength="200" placeholder="e.g. call owner after 3 pm"></div></div>
+      <div class="crmquick">${[['Tomorrow',1],['In 3 days',3],['Next week',7]].map(([t,n]) => `<button type="button" class="btn line small" data-days="${n}">${t}</button>`).join('')}</div>
+      <div id="lgMsg"></div>
+      <button class="btn" type="submit" id="lgSave" ${dnc ? '' : ''}>Save</button>
+    </form>
+    <details class="crmscript"><summary>Call script</summary>
+      <p>“Hi, this is ___ from RestoServe AI, an Albuquerque company. We make an AI phone host for restaurants: it answers every call 24/7, takes pickup and delivery orders and prints them in your kitchen. Royal Hyderabad on Juan Tabo uses it at both locations. Delivery is 0% commission; the customer pays the delivery fee. Plans start at $199 a month, with a 14-day free trial. Can I show you in 10 minutes?”</p>
+      <p class="note">Questions we can’t answer: “Let me have our team call you back.” Never take card numbers by phone. If they say don’t call again, log “Asked not to be contacted”.</p></details>
+    <h3 style="margin-top:18px">History</h3>
+    <ul class="list crmhist">${r.activity.length ? r.activity.map(a => `<li><div><b>${esc(a.kind)}: ${esc(a.outcome)}</b>${a.note ? `<p>${esc(a.note)}</p>` : ''}</div><small>${crmWhen(a.at)} · ${esc(a.by_name || a.by)}</small></li>`).join('') : '<li><small>Nothing logged yet.</small></li>'}</ul>`;
+  const c = box.querySelector('.card'), q = s => c.querySelector(s);
+  if (dnc) { q('#lgK').value = 'Note'; q('#lgO').value = 'Note only'; }
+  q('#crmEditBtn').addEventListener('click', () => { close(); crmEdit(p); });
+  const del = q('#crmDel'); if (del) del.addEventListener('click', async () => {
+    if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Tap again to delete for good'; return; }
+    try { await api('/dash/crm/delete', { method:'POST', body: JSON.stringify({ id: p.id }) }); close(); crmLoad(); } catch(e) { alertBox(e.message); } });
+  c.querySelectorAll('[data-days]').forEach(b => b.addEventListener('click', () => {
+    const d2 = new Date(); d2.setDate(d2.getDate() + +b.dataset.days); d2.setHours(10, 0, 0, 0); q('#lgA').value = crmLocalInput(d2); }));
+  q('#lgO').addEventListener('change', e => { const o = e.target.value;
+    if (['No answer','Left voicemail','Call back later'].includes(o) && !q('#lgA').value) { const d2 = new Date(); d2.setDate(d2.getDate() + (o === 'Call back later' ? 1 : 2)); d2.setHours(14,30,0,0); q('#lgA').value = crmLocalInput(d2); } });
+  q('#crmLogF').addEventListener('submit', async e => {
+    e.preventDefault(); const btn = q('#lgSave'), m = q('#lgMsg'); m.innerHTML = '';
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await api('/dash/crm/log', { method:'POST', body: JSON.stringify({ id: p.id, kind: q('#lgK').value, outcome: q('#lgO').value,
+        note: q('#lgN').value, next_at: crmIso(q('#lgA').value), next_note: q('#lgW').value }) });
+      close(); await crmLoad();
+    } catch(x) { m.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; btn.disabled = false; btn.textContent = 'Save'; }
+  });
+}
+
+function crmEdit(p){
+  p = p || {}; const d = crmData || { team: [], statuses: [] };
+  const f = (id, lbl, val, attrs='') => `<div><label for="${id}">${lbl}</label><input id="${id}" type="text" value="${esc(val||'')}" ${attrs}></div>`;
+  const { box, close } = crmModal(`<h2>${p.id ? 'Edit restaurant' : 'Add a restaurant'}</h2>
+    <form id="crmEf" novalidate><div class="crmrow">
+      ${f('ceR','Restaurant name *',p.restaurant,'maxlength="120" required')}${f('ceC','Cuisine',p.cuisine,'maxlength="60" placeholder="Indian, Pakistani, Pizza…"')}
+      ${f('ceCi','City',p.city,'maxlength="60"')}${f('ceP','Phone',p.phone,'maxlength="30" inputmode="tel"')}
+      ${f('ceO','Owner / contact',p.contact,'maxlength="80"')}${f('ceE','Email',p.email,'maxlength="120" inputmode="email"')}</div>
+      ${f('ceA','Address',p.address,'maxlength="160"')}${f('ceW','Website',p.website,'maxlength="200"')}
+      <div class="crmrow"><div><label for="ceAs">Assigned to</label><select id="ceAs"><option value="">Anyone</option>${d.team.map(t => `<option value="${esc(t.email)}" ${t.email===p.assigned_to?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+      ${p.id ? `<div><label for="ceS">Status</label><select id="ceS">${d.statuses.map(s => `<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></div>` : ''}</div>
+      <label for="ceN">Notes</label><textarea id="ceN" rows="3" maxlength="2000">${esc(p.notes||'')}</textarea>
+      <div id="ceMsg"></div>
+      <div class="facts"><button class="btn small" type="submit">${p.id ? 'Save' : 'Add'}</button><button class="btn line small" type="button" data-close>Cancel</button></div></form>`);
+  const q = s => box.querySelector(s);
+  q('#ceR').focus();
+  q('#crmEf').addEventListener('submit', async e => {
+    e.preventDefault(); const m = q('#ceMsg'); m.innerHTML = '';
+    if (!q('#ceR').value.trim()) { m.innerHTML = '<div class="msg err">Enter the restaurant name.</div>'; return; }
+    try {
+      const r = await api('/dash/crm/save', { method:'POST', body: JSON.stringify({ id: p.id || 0, restaurant: q('#ceR').value, cuisine: q('#ceC').value,
+        city: q('#ceCi').value, phone: q('#ceP').value, contact: q('#ceO').value, email: q('#ceE').value, address: q('#ceA').value,
+        website: q('#ceW').value, assigned_to: q('#ceAs').value, status: q('#ceS') ? q('#ceS').value : '', notes: q('#ceN').value,
+        next_at: p.next_at || '', next_note: p.next_note || '' }) });
+      close(); await crmLoad(); if (!p.id) crmOpen(r.id);
+    } catch(x) { m.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; }
+  });
+}
+
+function crmImport(){
+  const { box, close } = crmModal(`<h2>Import a list</h2>
+    <p class="note">Paste rows from a spreadsheet as CSV, or pick a .csv file. The first row must be the column names:
+    <code>restaurant, cuisine, city, address, phone, email, contact, website, notes</code>. Only “restaurant” is required. Restaurants already in the CRM (same phone, or same name and city) are skipped.</p>
+    <input type="file" id="ciF" accept=".csv,text/csv" class="tin" style="margin-top:8px">
+    <label for="ciT">Or paste here</label><textarea id="ciT" rows="8" placeholder="restaurant,cuisine,city,phone&#10;Taj Mahal Cuisine of India,Indian,Albuquerque,(505) 255-1994"></textarea>
+    <label for="ciS">Where this list came from (optional)</label><input id="ciS" type="text" maxlength="60" placeholder="e.g. ABQ Indian & Pakistani, Dec 2026">
+    <div id="ciMsg"></div>
+    <div class="facts"><button class="btn small" id="ciGo" type="button">Import</button><button class="btn line small" type="button" data-close>Close</button></div>`);
+  const q = s => box.querySelector(s);
+  q('#ciF').addEventListener('change', async e => { const f = e.target.files[0]; if (f) q('#ciT').value = await f.text(); });
+  q('#ciGo').addEventListener('click', async () => {
+    const m = q('#ciMsg'), b = q('#ciGo'); m.innerHTML = ''; b.disabled = true; b.textContent = 'Importing…';
+    try {
+      const r = await api('/dash/crm/import', { method:'POST', body: JSON.stringify({ csv: q('#ciT').value, source: q('#ciS').value }) });
+      m.innerHTML = `<div class="msg ok">Added ${r.added}.${r.skipped.length ? ` Skipped ${r.skipped.length} already in the CRM: ${esc(r.skipped.slice(0,8).join(', '))}${r.skipped.length > 8 ? '…' : ''}` : ''}</div>`;
+      crmLoad();
+    } catch(x) { m.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; }
+    b.disabled = false; b.textContent = 'Import';
+  });
+}
 
 
 /* ---------- Social posts ---------- */
@@ -1364,7 +1635,7 @@ async function customersView(msg){
   v.querySelector('#accList').innerHTML = d.accounts.length || d.admins.length ? `<div class="scroll"><table><thead><tr><th>Email</th><th>Type</th><th>Company / code</th><th>Restaurants</th><th></th></tr></thead><tbody>` +
     d.admins.map(e => `<tr><td>${esc(e)}</td><td><span class="pill g">Admin</span></td><td><small>Set on the server</small></td><td><small>All</small></td><td></td></tr>`).join('') +
     d.accounts.map((a,i) => `<tr><td>${esc(a.email)}<br><small>${esc(a.name)}</small></td>
-      <td><span class="pill ${a.active ? (a.role==='partner'?'a':'g') : 'r'}">${a.active ? ({owner:'Owner',partner:'Partner',admin:'Admin',staff:'Team'})[a.role] : 'Turned off'}</span></td>
+      <td><span class="pill ${a.active ? (a.role==='partner'?'a':'g') : 'r'}">${a.active ? ({owner:'Owner',partner:'Partner',admin:'Admin',staff:'Team',sales:'Sales caller'})[a.role] : 'Turned off'}</span></td>
       <td>${esc(a.role === 'partner' ? [a.code ? 'Code: ' + a.code : '', a.rate ? Math.round(a.rate*100) + '% monthly' : '$500 one-time'].filter(Boolean).join(' · ') : a.company)}</td>
       <td>${a.role === 'owner' || a.role === 'staff' ? (a.locations.length ? a.locations.map(l => esc(names[l] || l)).join(', ') : (a.role === 'staff' ? '<small>All</small>' : '')) : '<small>–</small>'}</td>
       <td><div class="rowacts"><button class="btn line small" data-edit-acc="${i}" type="button">Edit</button></div></td></tr>`).join('') +
@@ -1412,11 +1683,12 @@ async function customersView(msg){
     const box = show('#accForm', `<form class="form" novalidate><h3>${isNew ? 'Add a login' : 'Edit ' + esc(a.email)}</h3>
       <div class="fgrid">
         <div><label for="af_email">Email</label><input type="email" id="af_email" value="${esc(a.email||'')}" ${isNew?'':'readonly'}></div>
-        <div><label for="af_role">Type</label><select id="af_role"><option value="owner" ${a.role==='owner'?'selected':''}>Restaurant owner</option>${me.staff ? '' : `<option value="staff" ${a.role==='staff'?'selected':''}>RestoServe team member</option><option value="partner" ${a.role==='partner'?'selected':''}>Sales partner</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin (sees everything)</option>`}</select></div>
+        <div><label for="af_role">Type</label><select id="af_role"><option value="owner" ${a.role==='owner'?'selected':''}>Restaurant owner</option>${me.staff ? '' : `<option value="staff" ${a.role==='staff'?'selected':''}>RestoServe team member</option><option value="sales" ${a.role==='sales'?'selected':''}>Sales caller (CRM only)</option><option value="partner" ${a.role==='partner'?'selected':''}>Sales partner</option><option value="admin" ${a.role==='admin'?'selected':''}>Admin (sees everything)</option>`}</select></div>
         <div><label for="af_name">Person's name</label><input type="text" id="af_name" value="${esc(a.name||'')}"></div>
         <div data-for="owner"><label for="af_co">Company</label><input type="text" id="af_co" value="${esc(a.company||'')}" placeholder="Khansons LLC"><small>Locations with the same company count as one customer.</small></div>
         <div data-for="partner"><label for="af_code">Referral code</label><input type="text" id="af_code" value="${esc(a.code||'')}" placeholder="Sara"><small>What owners type in "Referred by". Also used in their link.</small></div>
         <div data-for="partner"><label for="af_rate">Commission</label><select id="af_rate"><option value="0" ${!a.rate?'selected':''}>$500 one-time per paying restaurant</option><option value="0.15" ${a.rate==0.15?'selected':''}>15% of the monthly plan, every month</option>${a.rate && a.rate!=0.15 ? `<option value="${a.rate}" selected>${Math.round(a.rate*100)}% of the monthly plan, every month</option>` : ''}</select></div>
+        <div class="wide" data-for="sales"><p class="note" style="margin:0">Sales callers see only the Sales CRM: the list of restaurants to call, and where each one stands. No customers, calls, money or settings.</p></div>
         <div class="wide" data-for="staff"><p class="note" style="margin:0">Team members can set up restaurants and owner logins, edit menus and posts, watch calls and work leads. They can't see billing, run paid ads, send deal texts, export data or store API keys. Leave every restaurant unticked to give access to all of them.</p></div>
         <div class="wide" data-for="owner staff"><label>Restaurants they can see</label><div class="checks">${d.restaurants.map(r => `<label><input type="checkbox" value="${esc(r.key)}" class="af_loc" ${a.locations.includes(r.key)?'checked':''}> ${esc(r.name)}</label>`).join('')}</div></div>
         <div class="wide"><div class="checks"><label><input type="checkbox" id="af_active" ${a.active?'checked':''}> Login is on</label></div></div>
