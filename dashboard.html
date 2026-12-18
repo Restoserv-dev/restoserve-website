@@ -124,6 +124,23 @@
   .panel.rs>:not(.hd):not(.empty){margin-left:22px;margin-right:22px}.panel.rs>:last-child{margin-bottom:18px}
   .rs details{margin-top:12px}.rs summary{cursor:pointer;font-weight:600;padding:6px 0}
   @media (max-width:560px){.rs .g3{grid-template-columns:1fr 1fr}}
+  .fd{padding:16px 22px 22px}.fd h3{font-size:1.02rem;margin:22px 0 8px}
+  .fd .refurl{width:100%;border:1.5px solid #D5D9E0;border-radius:10px;padding:8px 10px;font:inherit;font-size:.9rem}
+  .fdtop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:10px}
+  .fdrow{display:flex;gap:8px}.fdrow input{flex:1;min-width:0;border:1.5px solid #D5D9E0;border-radius:10px;padding:10px 12px}
+  .fdfind label{display:block;font-weight:600;margin:10px 0 6px}
+  .fdpick li,.fdq li{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .fdlist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .fdrev{border:1px solid #E6E9EE;border-radius:12px;padding:14px}
+  .fdh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fdh small{color:#5B6575}
+  .fdrev p{margin:8px 0}.fdrev textarea,.fdset textarea,.fdset input:not([type=checkbox]){width:100%;border:1.5px solid #D5D9E0;border-radius:10px;padding:10px 12px;font:inherit}
+  .fdrev .acts,.fd .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .fdrep{background:#F4F6F8;border-radius:10px;padding:8px 12px;margin-top:8px}
+  .fstars{color:#E8A317;letter-spacing:1px}.fstars i{color:#D5D9E0;font-style:normal}
+  .fdbox{background:#FFF6EF;border:1px solid #F3D3BD;border-radius:12px;padding:12px 14px;margin:12px 0}.fdbox p{margin:6px 0 10px}
+  .fddone{margin-top:12px}.fddone summary,.fdset summary{cursor:pointer;font-weight:600;margin:10px 0}
+  .fdset label{display:block;font-weight:600;margin:12px 0 6px}.fdck{font-weight:400!important}.fdck small{display:block;color:#5B6575}
+  @media (max-width:600px){.fdtop{grid-template-columns:1fr 1fr}.fd{padding:14px 16px 18px}}
   .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:.82rem;font-weight:700;white-space:nowrap}
   .pill.g{background:var(--green-soft);color:var(--green)}
   .pill.a{background:var(--amber-soft);color:#9A5B00}
@@ -1201,6 +1218,137 @@ async function loadBoost(loc){
     try { await api('/dash/grow/boost/status' + L, { method:'POST', body: JSON.stringify({ id: x.dataset.off, on: false }) }); loadBoost(loc); }
     catch(err) { x.disabled = false; msg(err.message); } }));
 }
+/* ---------- Grow: Get found on Google and AI ---------- */
+async function loadFound(loc){
+  const box = document.getElementById('foundPanel'); if (!box) return;
+  const L = '?loc=' + encodeURIComponent(loc.key);
+  const hd = '<div class="hd"><h2>Get found on Google and AI</h2><span class="hint">Reviews, replies and AI answers</span></div>';
+  let d;
+  try { d = await api('/dash/grow/found' + L); } catch(e) { box.innerHTML = hd + `<p class="empty">${esc(e.message)}</p>`; return; }
+  const staff = document.body.classList.contains('is-staff');
+  const stars = n => `<span class="fstars" aria-label="${n} of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(Math.max(0, 5 - n))}</i></span>`;
+  const ago = s => { if (!s) return ''; const t = new Date(s); return isNaN(t) ? '' : t.toLocaleDateString('en-US', {month:'short', day:'numeric', year: t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); };
+  const say = (t, ok) => { const m = box.querySelector('#fdMsg'); if (m) m.innerHTML = t ? `<div class="msg ${ok ? 'ok' : 'err'}">${esc(t)}</div>` : ''; };
+  const post = (path, body) => api('/dash/grow/found/' + path + L, { method:'POST', body: JSON.stringify(body || {}) });
+
+  // Step 1: pick the Google listing
+  if (!d.place.id) {
+    box.innerHTML = hd + `<div class="fd"><p>First, find your restaurant on Google. RestoServe then shows your rating and reviews, writes replies for you, and checks if AI assistants recommend you.</p>
+      ${d.ready.places ? `<form class="fdfind" id="fdFind"><label for="fdQ">Restaurant name and city</label><div class="fdrow"><input id="fdQ" value="${esc(loc.name || '')}, Albuquerque NM"><button class="btn small" type="submit">Find</button></div></form><div id="fdRes"></div>`
+        : `<form class="fdfind" id="fdPid"><label for="fdP">Google Place ID</label><div class="fdrow"><input id="fdP" placeholder="ChIJ..."><button class="btn small" type="submit">Save</button></div>
+           <small>Find it with Google's <a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" rel="noopener">Place ID finder</a>.</small></form>`}
+      <div id="fdMsg"></div></div>`;
+    const f = box.querySelector('#fdFind');
+    if (f) f.addEventListener('submit', async e => { e.preventDefault(); const res = box.querySelector('#fdRes'); res.innerHTML = '<p class="loading">Searching…</p>';
+      try { const r = await post('find', { q: box.querySelector('#fdQ').value });
+        res.innerHTML = r.places.length ? `<ul class="list fdpick">${r.places.map((p, i) => `<li><span><b>${esc(p.name)}</b><br><small>${esc(p.address)}${p.rating ? ` · ${p.rating}★ (${num(p.total)})` : ''}</small></span><button class="btn line small" type="button" data-i="${i}">This is us</button></li>`).join('')}</ul>` : '<p class="empty">Nothing found. Try the exact name on Google Maps.</p>';
+        res.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', async () => { const p = r.places[+b.dataset.i]; b.disabled = true;
+          try { await post('settings', { place_id: p.id, place_name: p.name, address: p.address }); setTimeout(() => loadFound(loc), 1500); } catch(x) { say(x.message); b.disabled = false; } }));
+      } catch(x) { res.innerHTML = ''; say(x.message); } });
+    const p = box.querySelector('#fdPid');
+    if (p) p.addEventListener('submit', async e => { e.preventDefault();
+      try { await post('settings', { place_id: box.querySelector('#fdP').value.trim() }); loadFound(loc); } catch(x) { say(x.message); } });
+    return;
+  }
+
+  const r = d.rating;
+  const diff = (r.now != null && r.month_ago != null) ? +(r.now - r.month_ago).toFixed(1) : null;
+  const newRev = (r.total != null && r.total_month_ago != null) ? r.total - r.total_month_ago : null;
+  const todo = d.reviews.filter(v => !v.reply && !['replied','skipped'].includes(v.status));
+  const done = d.reviews.filter(v => v.reply || ['replied','skipped'].includes(v.status)).slice(0, 8);
+  const canPost = v => d.connected && v.source === 'gbp';
+  const card = v => `<li class="fdrev" data-id="${esc(v.id)}"><div class="fdh">${stars(v.rating)}<b>${esc(v.author || 'Google user')}</b><small>${ago(v.at)}</small></div>
+      ${v.text ? `<p>${esc(v.text)}</p>` : '<p class="note">Rating only, no words.</p>'}
+      ${v.reply ? `<div class="fdrep"><small>Your reply${v.reply_at ? ' · ' + ago(v.reply_at) : ''}</small><p>${esc(v.reply)}</p></div>`
+        : v.status === 'skipped' ? '<small class="note">Skipped</small>'
+        : staff ? '' : `<textarea aria-label="Reply to ${esc(v.author || 'this review')}" placeholder="Tap “Write reply with AI”, or type your own.">${esc(v.draft || '')}</textarea>
+        <div class="acts"><button class="btn line small" data-a="draft" type="button" ${d.ready.ai ? '' : 'disabled'}>${v.draft ? 'Write again with AI' : 'Write reply with AI'}</button>
+        ${canPost(v) ? '<button class="btn small" data-a="post" type="button">Post reply on Google</button>'
+          : `<button class="btn small" data-a="copy" type="button">Copy and open Google</button><button class="btn line small" data-a="done" type="button">I posted it</button>`}
+        <button class="btn line small" data-a="dismiss" type="button">Skip</button></div>`}</li>`;
+
+  const qPill = c => c.error ? '<span class="pill n">Couldn’t check</span>' : c.named ? `<span class="pill g">Named${c.position ? ' #' + c.position : ''}</span>` : '<span class="pill r">Not named</span>';
+  box.innerHTML = hd + `<div class="fd">
+    <div class="fdtop">
+      <div class="tile"><div class="k">Google rating</div><div class="v">${r.now != null ? esc(String(r.now)) + '★' : '–'}</div><div class="d">${r.total != null ? num(r.total) + ' reviews' : 'Updating…'}${diff ? ` · ${diff > 0 ? '+' : ''}${diff} vs. a month ago` : ''}</div></div>
+      <div class="tile"><div class="k">New reviews</div><div class="v">${newRev != null ? num(newRev) : '–'}</div><div class="d">${newRev != null ? 'in the last 4 weeks' : 'shows after 4 weeks'}</div></div>
+      <div class="tile"><div class="k">Waiting for a reply</div><div class="v">${num(todo.length)}</div><div class="d">${d.connected ? 'from Google' : 'of the latest reviews'}</div></div>
+    </div>
+    <p class="note">${esc(d.place.name || 'Your listing')}${d.place.address ? ' · ' + esc(d.place.address) : ''} · ${d.connected ? `Google connected${d.gbp_name ? ' (' + esc(d.gbp_name) + ')' : ''}` : 'Showing the latest reviews Google shares publicly.'}
+      ${d.last_sync ? ' · updated ' + new Date(d.last_sync).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : ''} <a href="#" id="fdSync">Refresh</a></p>
+    ${d.sync_error ? `<div class="msg err">${esc(d.sync_error)}</div>` : ''}
+    ${!d.connected && !staff ? `<div class="fdbox"><b>Reply to every review from here</b><p>${d.ready.gbp ? 'Connect the Google account that owns your listing. Then RestoServe reads all your reviews and posts your replies with one tap.' : 'Posting replies from RestoServe turns on once Google approves our access. Until then, copy each reply and paste it on Google.'}</p>
+      ${d.ready.gbp ? `<a class="btn small" href="${esc(d.link)}" target="_blank" rel="noopener">Connect Google</a>` : ''}</div>` : ''}
+    <div id="fdMsg"></div>
+    <h3>Reviews to answer</h3>
+    ${todo.length ? `<ul class="fdlist">${todo.map(card).join('')}</ul>` : '<p class="empty">All caught up. New reviews show here.</p>'}
+    ${done.length ? `<details class="fddone"><summary>Answered and skipped (${done.length})</summary><ul class="fdlist">${done.map(card).join('')}</ul></details>` : ''}
+
+    <h3>Get more reviews</h3>
+    <div class="reflink"><div class="refqr" id="fdQr" role="img" aria-label="QR code that opens your Google review page"></div>
+      <div class="reftext"><p>Print this on receipts, bags and table tents: <b>“Enjoyed your meal? Review us on Google.”</b> Scanning it opens your Google review page.</p>
+      <input class="refurl" id="fdUrl" readonly value="${esc(d.review_url)}" aria-label="Google review link">
+      <div class="facts" style="margin-top:10px"><button class="btn small" id="fdCopy" type="button">Copy link</button><a class="btn line small" id="fdDl" download="Google-review-QR.png" href="#" hidden>Download QR code</a></div>
+      <p class="note">Ask every customer, not only happy ones, and never offer anything for a review. Google removes reviews that break these rules.</p></div></div>
+
+    <h3>Do AI assistants recommend you?</h3>
+    <p class="note">Every week an AI assistant with web search is asked what your customers ask, and we check whether ${esc(d.place.name || 'you')} is named. ${d.last_check ? 'Last check: ' + ago(d.last_check) + '.' : ''}</p>
+    ${d.checks.length ? `<ul class="list fdq">${d.checks.map(c => `<li><span><b>“${esc(c.query)}”</b><br><small>${c.names.length ? 'Named: ' + esc(c.names.slice(0, 5).join(', ')) : esc(c.error || 'No places named')}${c.before !== null && c.before !== c.named ? (c.named ? ' · new this week' : ' · dropped this week') : ''}</small></span>${qPill(c)}</li>`).join('')}</ul>`
+      : `<p class="empty">${d.ready.ai ? 'No check yet. Tap “Check now”.' : 'AI isn’t switched on yet.'}</p>`}
+    ${staff ? '' : `<div class="acts"><button class="btn line small" id="fdCheck" type="button" ${d.ready.ai ? '' : 'disabled'}>Check now</button></div>`}
+    <p class="note">How to get named more often: more Google reviews that mention your dishes, the same name, address and phone on Google, Bing, Apple Maps and Yelp, and your menu on your website as text, not only a photo.</p>
+
+    ${staff ? '' : `<details class="fdset"><summary>Settings</summary><form id="fdForm">
+      <label for="fdVoice">How replies should sound (and facts to use)</label>
+      <textarea id="fdVoice" rows="3" placeholder="e.g. Warm and humble. Sign as “The Royal Hyderabad family”. Our biryani is cooked fresh in dum style.">${esc(d.voice)}</textarea>
+      <label class="fdck"><input type="checkbox" id="fdAuto" ${d.auto5 ? 'checked' : ''} ${d.connected ? '' : 'disabled'}> Post replies to 4 and 5 star reviews automatically${d.connected ? '' : ' (connect Google first)'}<small>1 to 3 star reviews always wait for you, and you get an alert on your phone.</small></label>
+      <label for="fdCity">City</label><input id="fdCity" value="${esc(d.city)}">
+      <label for="fdQs">Questions for the AI check (one per line, up to 6)</label>
+      <textarea id="fdQs" rows="4">${esc(d.queries.join('\n'))}</textarea>
+      <div class="acts"><button class="btn small" type="submit">Save</button><button class="btn line small" id="fdChange" type="button">Change Google listing</button>
+      ${d.connected ? '<button class="btn line small" id="fdDisc" type="button">Disconnect Google</button>' : ''}</div></form></details>`}
+  </div>`;
+
+  // QR code + copy link (same library as the partner QR)
+  const url = box.querySelector('#fdUrl');
+  box.querySelector('#fdCopy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(url.value); e.target.textContent = 'Copied'; } catch(x) { url.select(); } setTimeout(() => { e.target.textContent = 'Copy link'; }, 2500); });
+  const drawQr = () => { const q = box.querySelector('#fdQr'); if (!q) return; q.innerHTML = '';
+    new QRCode(q, { text: url.value, width: 200, height: 200, colorDark: '#1E2A38', colorLight: '#FFFFFF', correctLevel: QRCode.CorrectLevel.M });
+    const c = q.querySelector('canvas'), dl = box.querySelector('#fdDl'); if (c && dl) { dl.href = c.toDataURL('image/png'); dl.hidden = false; } };
+  if (window.QRCode) drawQr(); else { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload = drawQr; document.head.appendChild(sc); }
+
+  box.querySelector('#fdSync').addEventListener('click', async e => { e.preventDefault(); say('Refreshing…', true);
+    try { await post('sync'); loadFound(loc); } catch(x) { say(x.message); } });
+  const ck = box.querySelector('#fdCheck');
+  if (ck) ck.addEventListener('click', async () => { ck.disabled = true; try { const j = await post('check'); say(j.message, true); setTimeout(() => loadFound(loc), 60000); } catch(x) { say(x.message); ck.disabled = false; } });
+
+  box.querySelectorAll('.fdrev [data-a]').forEach(b => b.addEventListener('click', async () => {
+    const li = b.closest('.fdrev'), id = li.dataset.id, ta = li.querySelector('textarea'), a = b.dataset.a;
+    b.disabled = true;
+    try {
+      if (a === 'draft') { b.textContent = 'Writing…'; const j = await post('draft', { id }); ta.value = j.draft; b.textContent = 'Write again with AI'; b.disabled = false; return; }
+      if (a === 'copy') { if (!ta.value.trim()) throw new Error('Write a reply first.'); try { await navigator.clipboard.writeText(ta.value); } catch(x) {}
+        window.open('https://www.google.com/maps/place/?q=place_id:' + encodeURIComponent(d.place.id), '_blank', 'noopener');
+        say('Reply copied. On Google, open the review, tap Reply, paste, and post. Then tap “I posted it”.', true); b.disabled = false; return; }
+      if (a === 'post') b.textContent = 'Posting…';
+      await post('reply', { id, text: ta ? ta.value : '', action: a === 'done' ? 'done' : a === 'dismiss' ? 'dismiss' : 'post' });
+      loadFound(loc);
+    } catch(x) { say(x.message); b.disabled = false; if (a === 'post') b.textContent = 'Post reply on Google'; }
+  }));
+
+  const form = box.querySelector('#fdForm');
+  if (form) {
+    form.addEventListener('submit', async e => { e.preventDefault();
+      try { await post('settings', { voice: form.querySelector('#fdVoice').value, auto5: form.querySelector('#fdAuto').checked,
+          city: form.querySelector('#fdCity').value, queries: form.querySelector('#fdQs').value.split('\n') }); say('Saved.', true); }
+      catch(x) { say(x.message); } });
+    form.querySelector('#fdChange').addEventListener('click', async () => { if (!confirm('Pick a different Google listing?')) return;
+      try { await post('settings', { place_id: '' }); loadFound(loc); } catch(x) { say(x.message); } });
+    const dc = form.querySelector('#fdDisc');
+    if (dc) dc.addEventListener('click', async () => { try { await post('settings', { disconnect: true }); loadFound(loc); } catch(x) { say(x.message); } });
+  }
+}
+
 /* ---------- Grow: Ad results ---------- */
 async function loadAds(loc, rng){
   const box = document.getElementById('adsPanel'); if (!box) return;
@@ -1395,12 +1543,14 @@ async function loadGrow(loc){
     <section class="panel" style="margin-bottom:24px"><div class="hd"><h2>Social Autopilot</h2><span class="hint">Facebook & Instagram</span></div>${ap}</section>
     <section class="panel" style="margin-bottom:24px" id="boostPanel"><div class="hd"><h2>Boost a post</h2><span class="hint">Show a post to people nearby</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>
     <section class="panel" style="margin-bottom:24px" id="adsPanel"><div class="hd"><h2>Ad results</h2><span class="hint">Ad spend vs. your sales</span></div><p class="loading" style="margin:16px 22px">Loading…</p></section>
+    <section class="panel" style="margin-bottom:24px" id="foundPanel"><div class="hd"><h2>Get found on Google and AI</h2></div><p class="loading" style="margin:16px 22px">Loading…</p></section>
     <section class="panel"><div class="hd"><h2>Google profile</h2><span>${d.google.score}% complete</span></div>
       <div class="prog"><i style="width:${d.google.score}%"></i></div>
       <p class="note" style="margin:14px 22px 0">Most people find restaurants on Google. Tick each one when it's done on your <a href="https://business.google.com" target="_blank" rel="noopener">Google Business Profile</a>.</p>
       <ul class="cl" id="gbp">${d.google.checks.map(c => `<li><label><input type="checkbox" data-g="${esc(c.key)}" ${c.done ? 'checked' : ''}><span>${esc(c.label)}<small>${esc(c.tip)}</small></span></label></li>`).join('')}</ul></section>`;
   loadAds(loc);
   loadBoost(loc);
+  loadFound(loc);
   box.querySelectorAll('[data-g]').forEach(cb => cb.addEventListener('change', async () => {
     const g = {}; box.querySelectorAll('[data-g]').forEach(x => g[x.dataset.g] = x.checked);
     try { await api('/dash/grow/settings' + L, { method:'POST', body: JSON.stringify({ gbp: g }) }); loadGrow(loc); } catch(e) { alertMsg(e.message); }
@@ -1587,12 +1737,12 @@ async function adminView(){
       [t.past ? 'Calls' : 'Calls this month', num(t.calls), `${num(t.minutes)} minutes` + (t.past ? '' : ` · ${num(t.today_calls)} today`)],
       ['Phone order sales', money(t.sales), num(t.orders) + ' orders']
     ].map(([k,val,dd]) => `<div class="tile"><div class="k">${k}</div><div class="v">${val}</div><div class="d">${esc(dd)}</div></div>`).join('');
-    document.getElementById('arows').innerHTML = `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>Minutes used</th><th class="num">Calls</th><th class="num">Today</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead><tbody>` +
+    document.getElementById('arows').innerHTML = `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>Minutes used</th><th class="num">Calls</th><th class="num hide-sm">Today</th><th class="num hide-sm">Orders</th><th class="num">Sales</th></tr></thead><tbody>` +
       d.restaurants.map(r => { const pct = (r.minutes == null || !r.plan_minutes) ? 0 : Math.min(100, Math.round(r.minutes / r.plan_minutes * 100));
         return `<tr class="click" data-loc="${esc(r.key)}" tabindex="0"><td><b>${esc(r.name)}</b>${r.internal ? '<span class="tag">Test</span>' : ''}<br><small>${esc(r.company || 'No owner login yet')}</small></td>
         <td>${esc(r.plan)}${(r.addons||[]).map(a => `<span class="tag">+ ${esc(a)}</span>`).join('')}<br><small>${r.internal ? 'not counted' : money(r.price).replace('.00','') + '/mo'}</small></td>
         <td>${r.minutes == null ? '<small>Not connected</small>' : !r.plan_minutes ? `${num(r.minutes)} <small>(no cap, ${num(r.orders)} orders x $${r.per_order})</small>` : `${num(r.minutes)} / ${num(r.plan_minutes)}${r.overage_minutes ? ` <span class="pill r">+${num(r.overage_minutes)}</span>` : ''}<div class="mini"><i class="${pct>=100?'over':pct>=80?'warn':''}" style="width:${pct}%"></i></div>`}</td>
-        <td class="num">${num(r.calls)}</td><td class="num">${num(r.today_calls)}</td><td class="num">${num(r.orders)}</td><td class="num">${money(r.sales)}</td></tr>`; }).join('') + '</tbody></table></div>';
+        <td class="num">${num(r.calls)}</td><td class="num hide-sm">${num(r.today_calls)}</td><td class="num hide-sm">${num(r.orders)}</td><td class="num">${money(r.sales)}</td></tr>`; }).join('') + '</tbody></table></div>';
     document.querySelectorAll('tr[data-loc]').forEach(tr => { const go = () => { state.loc = tr.dataset.loc; store.set('rs_loc', state.loc); state.view = 'owner'; render(); };
       tr.addEventListener('click', go); tr.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }); });
     document.getElementById('apipe').innerHTML = '<div class="pipe">' + Object.entries(d.pipeline).map(([k,n]) => `<div><b>${num(n)}</b>${esc(k)}</div>`).join('') + '</div>';
