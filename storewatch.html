@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StoreWatch by RestoServe AI | AI camera monitoring for gas stations and stores</title>
+<meta name="description" content="StoreWatch by RestoServe AI watches the cameras you already have, 24/7, and alerts you on your phone with a snapshot when something needs your attention at the register, the door or the pumps.">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RestoServe AI">
+<meta property="og:title" content="StoreWatch: AI eyes on your store, 24/7">
+<meta property="og:description" content="AI camera monitoring for gas stations and convenience stores. Works with the cameras you already have.">
+<meta property="og:url" content="https://restoserve.ai/storewatch.html">
+<meta property="og:image" content="https://restoserve.ai/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pine:#1E2A38;--pine-2:#2A3848;--pine-line:#3B4A5E;--saffron:#F3A06C;--accent:#C2490F;--accent-dark:#9E3A0B;
+    --paper:#FFFFFF;--sage:#F4F5F7;--ink:#1E2A38;--text:#5B6470;--line:#E6E8EC;--green:#1F7A4A;
+    --display:'Gloock',Georgia,'Times New Roman',serif;--body:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --r-card:12px;--lift:0 24px 60px -20px rgba(30,42,56,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:90px}
+  body{font-family:var(--body);color:var(--text);line-height:1.6;background:var(--paper);font-size:1.0625rem;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{color:var(--ink);font-weight:600;line-height:1.2}
+  a{color:inherit;text-decoration:none}
+  ul,ol{list-style:none}
+  :focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
+  .container{width:min(1200px,90%);margin:0 auto}
+  .sec{padding:104px 0}
+  .on-sage{background:var(--sage)}
+  .display{font-family:var(--display);font-weight:400;font-size:clamp(2.1rem,4.2vw,3.3rem);line-height:1.08;letter-spacing:-.01em;margin-bottom:18px;max-width:20ch}
+  .lead{max-width:60ch;font-size:1.125rem;margin-bottom:44px}
+  .kicker{font-weight:600;color:var(--accent);margin-bottom:14px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;color:#fff;padding:14px 30px;border-radius:999px;font:600 1rem var(--body);border:1.5px solid var(--accent);cursor:pointer;min-height:50px;
+    background:linear-gradient(180deg,#D2561A,#C2490F);box-shadow:0 10px 24px -10px rgba(194,73,15,.7);transition:transform .2s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.ghost{background:transparent;box-shadow:none;border-color:rgba(255,255,255,.4)}
+  .btn.ghost:hover{background:#fff;color:var(--pine)}
+  .btn.outline{background:transparent;box-shadow:none;color:var(--ink);border-color:#C3C9D2}
+  .btn.small{padding:9px 20px;min-height:42px;font-size:.95rem}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .nav-wrap{display:flex;align-items:center;justify-content:space-between;height:74px;gap:20px}
+  .logo{display:flex;align-items:center;gap:10px;font:700 1.2rem var(--body);color:var(--ink)}
+  .logo svg{width:36px;height:36px}
+  .logo em{font-style:normal;color:var(--accent)}
+  .nav-links{display:flex;gap:28px;align-items:center}
+  .nav-links a{font-weight:500;color:var(--ink)}
+  .nav-links a:hover{color:var(--accent)}
+  .nav-links a.btn,.nav-links a.btn:hover{color:#fff}
+
+  .hero{background:var(--pine);color:#C9D0DA;padding:84px 0 96px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;right:-10%;top:-30%;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(243,160,108,.16),transparent)}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}
+  .pill{display:inline-flex;align-items:center;gap:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--saffron);font-weight:600;font-size:.92rem;padding:7px 14px;border-radius:999px;margin-bottom:22px}
+  .live-dot{width:9px;height:9px;border-radius:50%;background:#2DB36F;box-shadow:0 0 0 4px rgba(45,179,111,.18)}
+  .hero h1{font-family:var(--display);font-weight:400;color:#fff;font-size:clamp(2.6rem,5.4vw,4.4rem);line-height:1.04;letter-spacing:-.015em}
+  .grad{background:linear-gradient(90deg,#F3A06C,#E8551E);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.intro{max-width:52ch;margin:24px 0 32px;font-size:1.15rem}
+  .ctas{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .trust{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:28px;font-size:.95rem;color:#DDE3EA}
+  .trust li::before{content:"✓";color:var(--saffron);font-weight:700;margin-right:8px}
+
+  /* phone mock with alerts */
+  .phone{position:relative;justify-self:center;width:min(330px,100%);background:#0E151E;border-radius:38px;padding:14px;box-shadow:0 40px 80px -30px rgba(0,0,0,.7);border:1px solid #2A3848}
+  .screen{background:#141D29;border-radius:28px;padding:22px 16px 18px;min-height:520px}
+  .scr-top{display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:600;margin-bottom:16px}
+  .scr-top small{color:#8C98A8;font-weight:500}
+  .alert{background:#fff;border-radius:16px;padding:12px;margin-bottom:12px;display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center}
+  .snap{height:62px;border-radius:10px;position:relative;overflow:hidden;
+    background:linear-gradient(160deg,#3B4A5E,#1E2A38)}
+  .snap::before{content:"";position:absolute;left:12%;right:12%;bottom:0;height:46%;background:#55657A;border-radius:6px 6px 0 0}
+  .snap::after{content:"";position:absolute;width:16px;height:30px;border-radius:8px 8px 4px 4px;background:#F3A06C;left:42%;bottom:18%;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+  .snap.pump::before{left:20%;right:56%;height:70%;border-radius:4px}
+  .snap.pump::after{left:58%;bottom:10%;width:30px;height:16px;border-radius:6px;background:#9EB3C9}
+  .snap.door::before{left:30%;right:30%;height:86%;background:#6A7C92}
+  .snap.door::after{left:46%}
+  .alert b{display:block;color:var(--ink);font-size:.92rem;line-height:1.25}
+  .alert span{display:block;font-size:.8rem;color:#5B6470;line-height:1.35;margin-top:2px}
+  .alert small{display:block;font-size:.72rem;color:#8C98A8;margin-top:4px}
+  .tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:#FCE9DD;color:var(--accent);margin-bottom:4px}
+  .tag.ok{background:#E3F3EA;color:var(--green)}
+  .liveview{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .liveview span{background:#2A3848;color:#DDE3EA;font-size:.82rem;font-weight:600;text-align:center;padding:9px 0;border-radius:10px}
+
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:28px}
+  .on-sage .card{border-color:#E1E4E9}
+  .card .ic{width:46px;height:46px;border-radius:12px;background:#FCE9DD;display:grid;place-items:center;margin-bottom:16px}
+  .card .ic svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .card h3{font-size:1.15rem;margin-bottom:8px}
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;padding-top:58px}
+  .steps li::before{content:counter(s);position:absolute;top:0;left:0;width:42px;height:42px;border-radius:50%;background:var(--pine);color:#fff;font-weight:700;display:grid;place-items:center}
+  .steps b{display:block;color:var(--ink);font-size:1.08rem;margin-bottom:6px}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .checks li{padding:12px 0 12px 34px;border-bottom:1px solid var(--line);position:relative;color:var(--ink);font-weight:500}
+  .checks li::before{content:"✓";position:absolute;left:4px;top:11px;color:var(--accent);font-weight:700}
+  .compare{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+  .crow{display:grid;grid-template-columns:1.1fr 1fr 1fr;border-top:1px solid var(--line)}
+  .crow:first-child{border-top:0;background:var(--pine);color:#fff;font-weight:600}
+  .crow span{padding:14px 16px;font-size:.95rem}
+  .crow .hl{color:var(--accent);font-weight:700}
+  .crow:first-child .hl{color:var(--saffron)}
+
+  .faq details{border-bottom:1px solid var(--line);padding:18px 0}
+  .faq summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;gap:16px}
+  .faq summary::after{content:"+";color:var(--accent);font-size:1.4rem;line-height:1}
+  .faq details[open] summary::after{content:"–"}
+  .faq p{margin-top:10px;max-width:70ch}
+
+  .cta{background:var(--pine);color:#C9D0DA;text-align:center;padding:110px 0;position:relative;overflow:hidden}
+  .cta h2{font-family:var(--display);font-weight:400;color:#fff;font-size:clamp(2.2rem,4.4vw,3.4rem);line-height:1.1;margin-bottom:16px}
+  .cta p{max-width:54ch;margin:0 auto 30px;font-size:1.1rem}
+  .cta .ctas{justify-content:center}
+  footer{padding:40px 0;border-top:1px solid var(--line);font-size:.92rem}
+  .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
+  .foot a{color:var(--ink);font-weight:500}
+  .foot nav{display:flex;gap:22px;flex-wrap:wrap}
+
+  @media (max-width:960px){
+    .hero-grid,.split{grid-template-columns:1fr}
+    .grid3{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr 1fr}
+    .nav-links a.hide-sm{display:none}
+  }
+  @media (max-width:600px){
+    .sec{padding:72px 0}
+    .grid3,.steps{grid-template-columns:1fr}
+    .crow{grid-template-columns:1fr 1fr 1fr;font-size:.85rem}
+    .crow span{padding:12px 10px}
+    .nav-links{gap:14px}
+    .nav-links a:not(.btn){display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav-wrap">
+    <a href="/" class="logo" aria-label="RestoServe AI home"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#C2490F"/><g stroke="#fff" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="17" x2="12" y2="23"/><line x1="16.5" y1="13" x2="16.5" y2="27"/><line x1="21" y1="10" x2="21" y2="30"/><line x1="25.5" y1="14" x2="25.5" y2="26"/><line x1="30" y1="17.5" x2="30" y2="22.5"/></g></svg><span>RestoServe<em> AI</em></span></a>
+    <div class="nav-links">
+      <a href="#what" class="hide-sm">What it watches</a>
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="#faq" class="hide-sm">FAQ</a>
+      <a href="/">For restaurants</a>
+      <a class="btn small" href="tel:+15057964941">Book a demo</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <p class="pill"><span class="live-dot"></span>StoreWatch · for gas stations and convenience stores</p>
+      <h1>Your cameras,<br><span class="grad">watched 24/7 by AI.</span></h1>
+      <p class="intro">StoreWatch watches the cameras you already have and alerts you on your phone, with a snapshot, when something needs your attention: a possible walkout, an unattended register, activity after hours. Check any camera live from anywhere.</p>
+      <div class="ctas">
+        <a class="btn" href="tel:+15057964941">Book a demo: (505) 796-4941</a>
+        <a class="btn ghost" href="mailto:hello@restoserve.ai?subject=StoreWatch%20demo">Email us</a>
+      </div>
+      <ul class="trust"><li>Works with your existing cameras</li><li>Alerts with a snapshot</li><li>Live view on your phone</li></ul>
+    </div>
+    <div class="phone" aria-label="Example StoreWatch alerts on a phone">
+      <div class="screen">
+        <div class="scr-top"><span>StoreWatch</span><small>Your store · Live</small></div>
+        <div class="alert"><div class="snap"></div><div><span class="tag">Review</span><b>Possible walkout at the register</b><span>Customer left with items, no payment seen.</span><small>Register cam · just now</small></div></div>
+        <div class="alert"><div class="snap door"></div><div><span class="tag">Heads-up</span><b>Register unattended</b><span>No cashier at the counter for 6 minutes.</span><small>Counter cam · 9:42 PM</small></div></div>
+        <div class="alert"><div class="snap pump"></div><div><span class="tag ok">Update</span><b>Shift change</b><span>Evening cashier is on the register.</span><small>Register cam · 6:01 PM</small></div></div>
+        <div class="liveview"><span>Register</span><span>Door</span><span>Pumps</span><span>Aisles</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="what" class="sec">
+  <div class="container">
+    <p class="kicker">What it watches</p>
+    <h2 class="display">The moments that cost you money, caught as they happen.</h2>
+    <p class="lead">You can't watch every camera all day. StoreWatch can. It flags what matters and stays quiet the rest of the time.</p>
+    <div class="grid3">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h18M13 5l7 7-7 7"/></svg></div><h3>Possible walkouts</h3><p>Someone leaves with items and no payment is seen at the register. You get the snapshot to review.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></div><h3>Unattended register</h3><p>The counter is left empty while the store is open, so you know before a customer walks out frustrated.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>After-hours activity</h3><p>Movement inside or at the door when the store should be closed.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M16 11a4 4 0 1 0-8 0M4 20a8 8 0 0 1 16 0"/></svg></div><h3>Staff updates</h3><p>Shift changes and a cashier stepping away, so owners always know who is on the register.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Live view anytime</h3><p>Tap Register, Door, Pumps or Aisles to see a live snapshot from your store, from anywhere.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div><h3>Every event, in one list</h3><p>A history of alerts with snapshots, so you can review the day in minutes instead of scrubbing hours of video.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="sec on-sage">
+  <div class="container">
+    <p class="kicker">How it works</p>
+    <h2 class="display">No new cameras. No one glued to a screen.</h2>
+    <p class="lead">We connect to the camera system you already have and set up the views that matter for your store.</p>
+    <ol class="steps">
+      <li><b>We connect your cameras</b><span>StoreWatch works with your existing DVR or camera system, with your permission and login.</span></li>
+      <li><b>We set up your store</b><span>Register, door, pumps and aisles: we tune what to watch for your layout and hours.</span></li>
+      <li><b>AI watches 24/7</b><span>Every camera, around the clock, looking for the moments that matter.</span></li>
+      <li><b>You get the alert</b><span>A notification with a snapshot on your phone, and the owner or manager can check live view anytime.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="container split">
+    <div>
+      <p class="kicker">Built for busy owners</p>
+      <h2 class="display">Run more stores with fewer surprises.</h2>
+      <ul class="checks">
+        <li>Gas stations and convenience stores, one location or many</li>
+        <li>Alerts go to the owner, the manager, or both</li>
+        <li>Switch who gets alerts anytime, as your team changes</li>
+        <li>Each store set up for its own cameras and hours</li>
+        <li>From RestoServe AI, the same team behind our restaurant AI</li>
+      </ul>
+    </div>
+    <div class="compare" role="table" aria-label="Watching cameras manually compared with StoreWatch">
+      <div class="crow" role="row"><span></span><span>Manual watching</span><span class="hl">StoreWatch</span></div>
+      <div class="crow" role="row"><span>Coverage</span><span>When someone is looking</span><span class="hl">24/7, every camera</span></div>
+      <div class="crow" role="row"><span>How you find out</span><span>Later, if at all</span><span class="hl">Alert with a snapshot</span></div>
+      <div class="crow" role="row"><span>Checking the store</span><span>Log in to the DVR</span><span class="hl">One tap on your phone</span></div>
+      <div class="crow" role="row"><span>New hardware</span><span>Often needed</span><span class="hl">Uses your cameras</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="sec on-sage">
+  <div class="container faq">
+    <p class="kicker">Questions</p>
+    <h2 class="display">StoreWatch FAQ</h2>
+    <details><summary>Do I need new cameras?</summary><p>Usually not. StoreWatch connects to the camera system you already have. On the demo call, we'll check your system and tell you exactly what's needed.</p></details>
+    <details><summary>How do I get alerts?</summary><p>On your phone, with a snapshot of what happened. You choose who gets them: the owner, the manager, or both.</p></details>
+    <details><summary>Will it catch everything?</summary><p>No camera system catches everything. StoreWatch flags likely problems for you to review, so a person always makes the final call.</p></details>
+    <details><summary>What does it cost?</summary><p>Pricing is per store, per month. Call us at (505) 796-4941 for a quote for your stores.</p></details>
+    <details><summary>Who can see my cameras?</summary><p>Only the people you approve, and you can change who has access anytime.</p></details>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="container">
+    <h2>See StoreWatch on your own cameras.</h2>
+    <p>Call us for a demo. We'll look at your current setup and show you what StoreWatch would flag at your store.</p>
+    <div class="ctas">
+      <a class="btn" href="tel:+15057964941">Call (505) 796-4941</a>
+      <a class="btn ghost" href="mailto:hello@restoserve.ai?subject=StoreWatch%20demo">hello@restoserve.ai</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container foot">
+    <span>© 2026 Restoserve AI Inc · Albuquerque, NM</span>
+    <nav><a href="/">RestoServe for restaurants</a><a href="/#privacy">Privacy</a><a href="/#terms">Terms</a><a href="mailto:hello@restoserve.ai">Contact</a></nav>
+  </div>
+</footer>
+</body>
+</html>
