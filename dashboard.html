@@ -1767,21 +1767,31 @@ async function customersView(msg){
         <div style="flex:1;min-width:240px"><label for="ut_addr">Customer address</label><input type="text" id="ut_addr" placeholder="500 Central Ave SE, Albuquerque, NM 87102"></div>
         <button class="btn line small" id="ut_quote" type="button">Get quote</button><button class="btn small" id="ut_book" type="button">Book test delivery</button>
       </div><div id="ut_msg" style="margin-top:12px"></div></section>`;
-  let d, sq = {};
-  try { [d, sq] = await Promise.all([api('/dash/admin/customers'), api('/dash/admin/square').catch(() => ({}))]); } catch(e) { v.querySelector('#restList').innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  let d, sq = {}, cl = {merchants:[], links:{}, ready:false};
+  try { [d, sq, cl] = await Promise.all([api('/dash/admin/customers'), api('/dash/admin/square').catch(() => ({})), api('/dash/admin/clover').catch(() => ({merchants:[], links:{}, ready:false}))]); } catch(e) { v.querySelector('#restList').innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
   const names = Object.fromEntries(d.restaurants.map(r => [r.key, r.name]));
-  const sqCell = r => { const x = sq[r.key]; if (!x) return '<small>–</small>';
+  const clOf = k => (cl.merchants || []).find(m => m.linked_key === k);
+  const clFree = (cl.merchants || []).filter(m => !m.linked_key);
+  const sqCell = r => { const c = clOf(r.key);
+    if (c) return `<span class="pill g">Clover</span><br><small>${esc(c.business || c.merchant_id)}</small><br><button class="btn line small" type="button" data-clunlink="${esc(c.merchant_id)}" style="margin-top:6px">Unlink Clover</button>`;
+    const clBtn = `<button class="btn line small" type="button" data-cllink="${esc(r.key)}" style="margin-top:6px" ${cl.ready ? '' : 'disabled title="Clover connect is not set up on the server yet"'}>Copy Clover link</button>`;
+    return sqOnly(r) + '<br>' + clBtn; };
+  const sqOnly = r => { const x = sq[r.key]; if (!x) return '<small>–</small>';
     if (x.connected) return `<span class="pill g">Connected</span><br><small>${esc(x.business)}</small>`;
     return `<span class="pill n">Your Square</span><br><button class="btn line small" type="button" data-sqlink="${esc(r.key)}" style="margin-top:6px" ${x.ready ? '' : 'disabled title="Square connect is not set up on the server yet"'}>Copy connect link</button>`; };
-  v.querySelector('#restList').innerHTML = d.restaurants.length ? `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>Square</th><th>Order emails go to</th><th>Phone agent</th><th>Phone setup</th><th></th></tr></thead><tbody>` +
+  v.querySelector('#restList').innerHTML = d.restaurants.length ? `<div class="scroll"><table><thead><tr><th>Restaurant</th><th>Plan</th><th>POS</th><th>Order emails go to</th><th>Phone agent</th><th>Phone setup</th><th></th></tr></thead><tbody>` +
     d.restaurants.map((r,i) => `<tr><td><b>${esc(r.name)}</b>${r.internal ? '<span class="tag">Test</span>' : ''}<br><small>${esc(r.key)}</small></td>
       <td>${esc(r.plan)}${r.flash_deals ? '<span class="tag">+ Deals</span>' : ''}${r.minutes ? `<br><small>${num(r.minutes)} min</small>` : ''}</td>
       <td>${sqCell(r)}</td>
       <td>${r.alert_emails ? esc(r.alert_emails) : '<small>You (not set yet)</small>'}</td>
       <td>${r.agent_id ? `<span class="code">${esc(r.agent_id)}</span>` : '<span class="pill a">Not connected</span>'}</td>
-      <td>${r.phone_ready ? `<small>Function URLs end with</small> <span class="code">?loc=${esc(r.key)}</span>` : '<span class="pill a">Needs Square location ID</span>'}</td>
+      <td>${r.phone_ready ? `<small>Function URLs end with</small> <span class="code">?loc=${esc(r.key)}</span>` : '<span class="pill a">Needs Square or Clover</span>'}</td>
       <td><div class="rowacts"><button class="btn line small" data-edit-rest="${i}" type="button">Edit</button><button class="btn line small" data-sync="${esc(r.key)}" type="button">Import calls</button></div></td></tr>`).join('') +
     '</tbody></table></div>' : '<p class="empty">No restaurants yet.</p>';
+  if (clFree.length) v.querySelector('#restList').insertAdjacentHTML('afterbegin', clFree.map(m => `<div class="msg ok" style="margin:0 0 12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <span><b>${esc(m.business || m.merchant_id)}</b> connected Clover but isn't linked to a restaurant yet.</span>
+      <select data-clsel="${esc(m.merchant_id)}" style="width:auto;min-width:220px;margin:0"><option value="">Pick a restaurant…</option>${d.restaurants.map(r => `<option value="${esc(r.key)}">${esc(r.name)}</option>`).join('')}</select>
+      <button class="btn small" type="button" data-cldo="${esc(m.merchant_id)}">Link</button></div>`).join(''));
   v.querySelector('#accList').innerHTML = d.accounts.length || d.admins.length ? `<div class="scroll"><table><thead><tr><th>Email</th><th>Type</th><th>Company / code</th><th>Restaurants</th><th></th></tr></thead><tbody>` +
     d.admins.map(e => `<tr><td>${esc(e)}</td><td><span class="pill g">Admin</span></td><td><small>Set on the server</small></td><td><small>All</small></td><td></td></tr>`).join('') +
     d.accounts.map((a,i) => `<tr><td>${esc(a.email)}<br><small>${esc(a.name)}</small></td>
@@ -1864,6 +1874,24 @@ async function customersView(msg){
     const link = sq[b.dataset.sqlink].link, msg = v.querySelector('#cmsg');
     try { await navigator.clipboard.writeText(link); b.textContent = 'Link copied'; } catch(e) { b.textContent = 'Link shown above'; }
     msg.innerHTML = `<div class="msg ok" style="margin:0 0 16px">Send this link to the owner of ${esc(names[b.dataset.sqlink])}. They log in to Square and click Allow. It works for them only, so don't post it publicly.<br><span class="code">${esc(link)}</span></div>`;
+  }));
+  v.querySelectorAll('[data-cllink]').forEach(b => b.addEventListener('click', async () => {
+    const k = b.dataset.cllink, link = (cl.links || {})[k], msg = v.querySelector('#cmsg'); if (!link) return;
+    try { await navigator.clipboard.writeText(link); b.textContent = 'Link copied'; } catch(e) { b.textContent = 'Link shown above'; }
+    msg.innerHTML = `<div class="msg ok" style="margin:0 0 16px">Send this link to the owner of ${esc(names[k])}. They log in to Clover and approve RestoServe AI. Their menu then comes from Clover and phone orders go into Clover. It works for them only, so don't post it publicly.<br><span class="code">${esc(link)}</span></div>`;
+  }));
+  v.querySelectorAll('[data-cldo]').forEach(b => b.addEventListener('click', async () => {
+    const mid = b.dataset.cldo, key = v.querySelector(`[data-clsel="${mid}"]`).value;
+    if (!key) { v.querySelector('#cmsg').innerHTML = '<div class="msg err" style="margin:0 0 16px">Pick the restaurant first.</div>'; return; }
+    if (!confirm(`Link this Clover account to ${names[key] || key}? Its phone orders will go into Clover instead of Square.`)) return; b.disabled = true;
+    try { const r = await api('/dash/admin/clover/link', { method:'POST', body: JSON.stringify({ merchant_id: mid, loc: key }) });
+      customersView(`Clover linked to ${names[key] || key}. The bot now reads ${r.menu_items} menu items from Clover and sends phone orders there.`);
+    } catch(x) { b.disabled = false; v.querySelector('#cmsg').innerHTML = `<div class="msg err" style="margin:0 0 16px">${esc(x.message)}</div>`; }
+  }));
+  v.querySelectorAll('[data-clunlink]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('Unlink Clover from this restaurant? Phone orders will stop going into Clover.')) return; b.disabled = true;
+    try { await api('/dash/admin/clover/link', { method:'POST', body: JSON.stringify({ merchant_id: b.dataset.clunlink, unlink: true }) }); customersView('Clover unlinked.'); }
+    catch(x) { b.disabled = false; v.querySelector('#cmsg').innerHTML = `<div class="msg err" style="margin:0 0 16px">${esc(x.message)}</div>`; }
   }));
   v.querySelector('#addAcc').addEventListener('click', () => accForm());
   v.querySelector('#ut_loc').innerHTML = d.restaurants.map(r => `<option value="${esc(r.key)}">${esc(r.name)}</option>`).join('');
