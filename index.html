@@ -375,6 +375,20 @@
   .login-perks li{padding:3px 0 3px 24px;position:relative}
   .login-perks li::before{content:"";position:absolute;left:2px;top:11px;width:10px;height:5px;border-left:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(-45deg)}
 
+
+  /* Header: keep it on one line */
+  .nav-wrap{width:min(1280px,94%)}
+  .logo,.logo span,nav > ul > li > a,.header-actions .btn{white-space:nowrap}
+  nav ul{gap:28px}
+  @media (max-width:1180px){
+    nav{position:absolute;top:78px;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 20px 30px -20px rgba(0,0,0,.25);display:none}
+    nav.open{display:block}
+    nav ul{flex-direction:column;gap:0;padding:10px 5%}
+    nav > ul > li > a{padding:14px 0}
+    .menu-toggle{display:block}
+    .header-actions{display:none}
+    .nav-mobile-only{display:block}
+  }
   /* Responsive */
   @media (max-width:1080px){
     nav ul{gap:20px}
@@ -545,11 +559,11 @@
         <li><a href="#delivery">Delivery</a></li>
         <li><a href="/storewatch.html">StoreWatch</a></li>
         <li><a href="#how">How it works</a></li>
-        <li><a href="#integration">Works with your POS</a></li>
-        <li><a href="#savings">Savings</a></li>
         <li><a href="#pricing">Plans</a></li>
         <li><a href="#partners">Partners</a></li>
         <li><a href="#faq">FAQ</a></li>
+        <li class="nav-mobile-only"><a href="#integration">Works with your POS</a></li>
+        <li class="nav-mobile-only"><a href="#savings">Savings</a></li>
         <li class="nav-mobile-only"><a href="#" data-login>Customer login</a></li>
         <li class="nav-mobile-only"><a href="#" data-login="partner">Partner login</a></li>
         <li class="nav-mobile-only"><a href="#" data-demo>Book a demo</a></li>
